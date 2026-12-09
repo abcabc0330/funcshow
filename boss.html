@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Fix the Machine</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;--gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:390px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:13px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .machine-name{font-size:15px;font-weight:700;color:var(--accent)}
+  .machine-desc{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:3px}
+
+  /* the jam bar replaces the old HP bar — same visual language, honest meaning */
+  .jambox{margin-top:2px}
+  .jambox .cap{display:flex;justify-content:space-between;font-size:11px;
+    font-family:"SF Mono",monospace;color:var(--muted);margin-bottom:4px}
+  .jambar{height:12px;background:var(--panel2);border-radius:7px;overflow:hidden;
+    border:1px solid var(--border);position:relative}
+  .jambar > div{height:100%;width:0%;border-radius:7px;
+    background:linear-gradient(90deg,#ef4444,#f59e0b,#22c55e);transition:width .45s}
+
+  .input-row{font-family:"SF Mono",monospace;font-size:12.5px;color:var(--muted);
+    background:#0b1018;border:1px solid var(--border);border-radius:7px;padding:9px 11px}
+  .input-row b{color:var(--text);font-weight:600}
+
+  .weapons{display:flex;flex-direction:column;gap:7px}
+  .weapon{font-family:"SF Mono",monospace;font-size:13px;padding:10px 12px;border-radius:7px;
+    border:1px solid var(--border);background:var(--panel2);color:var(--text);cursor:pointer;
+    transition:all .15s;text-align:left;display:flex;align-items:center;gap:9px}
+  .weapon:hover:not(:disabled){background:#2a3550;border-color:var(--accent)}
+  .weapon:disabled{cursor:not-allowed}
+  .weapon .tick{font-size:14px;width:16px;text-align:center}
+  .weapon.correct{background:rgba(34,197,94,.18);border-color:var(--green);color:var(--green)}
+  .weapon.wrong{background:rgba(239,68,68,.16);border-color:var(--red);color:#ff9b9a}
+  .weapon.dim{opacity:.4}
+
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+
+  .status{min-height:62px;font-size:13px;color:var(--muted);line-height:1.55}
+  .status.ok{color:var(--green)}.status.bad{color:#ff9b9a}
+
+  .panel-note{display:none;border-radius:10px;padding:13px;font-size:12.5px;line-height:1.6}
+  .panel-note.show{display:block;animation:popin .45s ease}
+  @keyframes popin{0%{transform:scale(.94);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  .win{background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(34,197,94,.05));
+    border:1px solid rgba(34,197,94,.5)}
+  .win .ttl{color:var(--green);font-weight:700;font-size:14px;margin-bottom:5px}
+  .win .body{color:var(--muted)}
+  .win .runs{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+  .run{background:#0b1018;border-radius:6px;padding:7px 9px;font-family:"SF Mono",monospace;
+    font-size:11.5px;line-height:1.55;border-left:3px solid var(--green);
+    animation:slidein .4s ease both}
+  .run.pending{border-left-color:var(--border);opacity:.4}
+  @keyframes slidein{0%{transform:translateX(-8px);opacity:0}100%{transform:none;opacity:1}}
+  .run .call{color:var(--muted)}
+  .run .arrow{color:var(--green);margin:0 5px}
+  .run .val{color:var(--green);font-weight:700}
+  .run .note{color:var(--gold);font-size:10.5px;display:block;margin-top:2px}
+
+  .lose{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.45)}
+  .lose .ttl{color:#ff6b6b;font-weight:700;font-size:14px;margin-bottom:5px}
+  .lose .body{color:#e0a0a0}
+
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:52vh}#stage{min-height:48vh}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+      <h1>🔧 Fix the Machine</h1>
+      <p class="sub">This machine is <b>jammed</b>. Pick the one method that clears it.
+        Wrong picks don't hurt you — the machine just stays stuck.</p>
+    </div>
+
+    <div>
+      <div class="machine-name" id="mName">Loading…</div>
+      <div class="machine-desc" id="mDesc"></div>
+    </div>
+
+    <div class="jambox">
+      <div class="cap"><span>JAM</span><span id="jamTxt">0% cleared</span></div>
+      <div class="jambar"><div id="jamFill"></div></div>
+    </div>
+
+    <div class="input-row" id="inputRow">…</div>
+
+    <div>
+      <div class="label" style="margin-bottom:7px">Pick the right tool</div>
+      <div class="weapons" id="weapons"></div>
+    </div>
+
+    <button class="ghost" id="btnNext" style="display:none">Next machine →</button>
+    <button class="ghost" id="btnReset">Try another machine</button>
+
+    <div class="status" id="status">Read the input above, then choose.</div>
+
+    <div class="panel-note win" id="winBox">
+      <div class="ttl" id="winTtl">Machine fixed!</div>
+      <div class="body" id="winBody"></div>
+      <div class="runs" id="runs"></div>
+    </div>
+
+    <div class="panel-note lose" id="loseBox">
+      <div class="ttl">That tool doesn't fit</div>
+      <div class="body" id="loseBody"></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="archdata.js"></script>
+<script src="samples.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as Core from './machinecore.js';
+
+const CAPS = window.ARCHCAPS;
+
+// ---------- scene ----------
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x22304a);
+scene.fog = new THREE.Fog(0x22304a, 30, 60);
+
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200);
+camera.position.set(0, 8.6, 15.8);
+
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 2.3, 0);
+controls.minDistance = 7;
+controls.maxDistance = 26;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+// ---------- environment ----------
+(function buildEnv(){
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0,0,0,64);
+  grad.addColorStop(0.00, '#dfe9f7');
+  grad.addColorStop(0.45, '#8fa3bd');
+  grad.addColorStop(0.55, '#5d6b82');
+  grad.addColorStop(1.00, '#141a26');
+  g.fillStyle = grad; g.fillRect(0,0,64,64);
+  const wl = g.createRadialGradient(6,40,1, 6,40,30);
+  wl.addColorStop(0,'rgba(255,196,120,.55)'); wl.addColorStop(1,'rgba(255,196,120,0)');
+  g.fillStyle = wl; g.fillRect(0,0,64,64);
+  const cr = g.createRadialGradient(58,26,1, 58,26,26);
+  cr.addColorStop(0,'rgba(120,200,255,.45)'); cr.addColorStop(1,'rgba(120,200,255,0)');
+  g.fillStyle = cr; g.fillRect(0,0,64,64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // PMREM needs a real GL context; skip it in the no-WebGL fallback.
+  if (!renderer.__fallback) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  scene.environment = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose(); pmrem.dispose();
+  }
+})();
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight(0x8ea6c4, 0x0d121b, 0.34));
+const key = new THREE.DirectionalLight(0xfff2e0, 2.5);
+key.position.set(7.5, 13, 8.5);
+key.castShadow = true;
+// Small touch screens pay far more for soft shadows than a desktop GPU does
+// (the shadow map is a second render pass, and PCFSoft adds a multi-tap blur
+// on top). Downgrade to a cheaper filter and a half-size map on phones so the
+// machine stays smooth; desktops keep the full soft shadow.
+if ((navigator.maxTouchPoints || 0) > 0 && Math.min(innerWidth, innerHeight) <= 820) {
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  key.shadow.mapSize.set(1024, 1024);
+} else {
+  key.shadow.mapSize.set(2048, 2048);
+}
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 42;
+key.shadow.camera.left = -13;
+key.shadow.camera.right = 13;
+key.shadow.camera.top = 13;
+key.shadow.camera.bottom = -13;
+key.shadow.bias = -0.0006;
+key.shadow.normalBias = 0.022;
+key.shadow.radius = 3.5;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x9ec8ff, 0.85);
+fill.position.set(-9, 6.5, 7);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0x7ee0ff, 1.5);
+rim.position.set(-7, 8, -11);
+scene.add(rim);
+const warm = new THREE.PointLight(0xffb066, 22, 26, 2);
+warm.position.set(8, 4.5, -5);
+scene.add(warm);
+
+// ---------- the shared 19 machines ----------
+const rig = Core.create(THREE, scene, renderer);
+const machine = rig.machine;
+const MAT = rig.MAT;
+
+// ---------- ui refs ----------
+const $ = id => document.getElementById(id);
+const mNameEl = $('mName'), mDescEl = $('mDesc');
+const jamFill = $('jamFill'), jamTxt = $('jamTxt');
+const inputRow = $('inputRow');
+const weaponsEl = $('weapons');
+const statusEl = $('status');
+const winBox = $('winBox'), winTtl = $('winTtl'), winBody = $('winBody'), runsEl = $('runs');
+const loseBox = $('loseBox'), loseBody = $('loseBody');
+const btnNext = $('btnNext'), btnReset = $('btnReset');
+
+// ---------- round state ----------
+let cur = null;        // the capability we're fixing
+let options = [];      // 4 tools, one correct
+let solved = false;
+let busy = false;
+let jam = 0;           // 0..1 cleared
+let anim = null, raf = null;
+let shaken = false;
+
+const rnd = n => Math.floor(Math.random()*n);
+const pick = arr => arr[rnd(arr.length)];
+
+// one representative capability per archetype, so the 3D always looks right
+function repsByArch(){
+  const m = new Map();
+  CAPS.forEach(c => { if(!m.has(c.a)) m.set(c.a, c); });
+  return [...m.values()];
+}
+const REPS = repsByArch();
+
+// wrong tools: same family when possible (harder), otherwise any other machine
+function buildOptions(cap){
+  const correct = { name: cap.n, arch: cap.a, right:true };
+  const sameArch = CAPS.filter(c => c.a === cap.a && c.n !== cap.n);
+  const others = CAPS.filter(c => c.a !== cap.a);
+  const pool = sameArch.length >= 3 ? sameArch : sameArch.concat(others);
+  const wrong = [];
+  const used = new Set([cap.n]);
+  while(wrong.length < 3 && pool.length){
+    const c = pick(pool);
+    if(used.has(c.n)) continue;
+    used.add(c.n);
+    wrong.push({ name:c.n, arch:c.a, right:false });
+  }
+  return [correct, ...wrong].sort(()=>Math.random()-0.5);
+}
+
+// ---------- render loop ----------
+let t0 = performance.now();
+function tick(now){
+  controls.update();
+  if(anim) anim.update(Math.min(1, (now - animStart) / anim.dur));
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+addEventListener('resize', resize);
+
+// ---------- run one animation ----------
+function playAnim(a, onDone){
+  if(!a) { onDone && onDone(); return; }
+  anim = a;
+  animStart = performance.now();
+  const check = () => {
+    if(performance.now() - animStart >= a.dur){
+      anim = null;
+      onDone && onDone();
+    } else requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
+}
+let animStart = 0;
+
+// ---------- round ----------
+function loadRound(cap){
+  solved = false; busy = false; jam = 0; shaken = false;
+  cur = cap || pick(REPS);
+
+  stopFault();
+  rig.clear();
+  anim = null;
+
+  mNameEl.textContent = cur.ai + '  ' + cur.at;
+  mDescEl.textContent = cur.ad;
+  // show the real inputs, whatever letters this machine names them
+  const parts = (cur.args || []).map(a => '<b>' + a + '</b>');
+  inputRow.innerHTML = 'input &nbsp;' + (parts.length ? parts.join(' &nbsp;·&nbsp; ') : '—') +
+    (cur.c === 'method' ? ' &nbsp;→&nbsp; .' + cur.n + '()' : ' &nbsp;→&nbsp; ' + cur.n + '()');
+  statusEl.className = 'status';
+  statusEl.textContent = 'Read the input above, then choose the tool that clears it.';
+  winBox.classList.remove('show');
+  loseBox.classList.remove('show');
+  runsEl.innerHTML = '';   // clear the previous machine's runs
+  btnNext.style.display = 'none';
+  updateJam();
+
+  // build the machine, run it part way, then leave it jammed mid-motion
+  const a = rig.build(cur.a, cur.args);
+  if(a){
+    // freeze at ~35% of the motion: visibly stuck, not finished
+    a.update(0.35);
+  }
+  startFault();
+
+  options = buildOptions(cur);
+  weaponsEl.innerHTML = '';
+  options.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'weapon';
+    b.innerHTML = '<span class="tick">·</span><span>' +
+      (o.right ? o.name + '()' : o.name + '()') + '</span>';
+    b.dataset.name = o.name;
+    b.dataset.right = o.right ? '1' : '0';
+    b.addEventListener('click', () => choose(b, o));
+    weaponsEl.appendChild(b);
+  });
+}
+
+function updateJam(){
+  const pct = Math.round(jam*100);
+  jamFill.style.width = pct + '%';
+  jamTxt.textContent = pct + '% cleared';
+}
+
+// ---------- jammed look: a red fault lamp + a stutter ----------
+let faultLight = null, faultRing = null;
+
+function startFault(){
+  stopFault();
+  // a red lamp over the machine
+  faultLight = new THREE.PointLight(0xff2d2d, 9, 14, 2);
+  faultLight.position.set(0, 5.6, 0);
+  scene.add(faultLight);
+  // and a visible warning ring on the floor, so the jam reads instantly
+  // size the ring to the machine, so it frames it instead of hiding under it
+  const box = new THREE.Box3().setFromObject(machine);
+  const span = isFinite(box.max.x) ? Math.max(box.max.x - box.min.x, 2.6) : 2.6;
+  const rIn = Math.min(span * 0.62, 5.0);
+  const rOut = rIn + Math.min(0.5, rIn * 0.16);
+  faultRing = new THREE.Mesh(
+    new THREE.RingGeometry(rIn, rOut, 96),
+    new THREE.MeshBasicMaterial({ color:0xff2d2d, side:THREE.DoubleSide,
+      transparent:true, opacity:0.5, depthWrite:false })
+  );
+  faultRing.rotation.x = -Math.PI/2;
+  faultRing.position.y = 0.03;
+  scene.add(faultRing);
+  // stutter + pulse: it reads as "stuck and unhappy", not "idle"
+  const t0 = performance.now();
+  (function stutter(now){
+    if(!faultLight) return;
+    const e = (now - t0) / 1000;
+    machine.position.x = Math.sin(e * 9) * 0.02;
+    faultLight.intensity = 6 + Math.sin(e * 4.2) * 3.5;
+    if(faultRing){
+      const s = 1 + Math.sin(e * 2.6) * 0.05;
+      faultRing.scale.setScalar(s);
+      faultRing.material.opacity = 0.32 + Math.sin(e * 4.2) * 0.16;
+    }
+    requestAnimationFrame(stutter);
+  })(performance.now());
+}
+
+function stopFault(){
+  if(faultLight){
+    scene.remove(faultLight);
+    faultLight = null;
+  }
+  if(faultRing){
+    scene.remove(faultRing);
+    faultRing.geometry.dispose();
+    faultRing.material.dispose();
+    faultRing = null;
+  }
+  machine.position.x = 0;
+}
+
+function choose(btn, o){
+  if(busy || solved) return;
+
+  if(o.right){
+    solved = true;
+    SFX.chomp();      // the tool seats into the machine
+    btn.classList.add('correct');
+    btn.querySelector('.tick').textContent = '✓';
+    [...weaponsEl.children].forEach(b => { if(b !== btn) b.classList.add('dim'); });
+
+    statusEl.className = 'status ok';
+    statusEl.textContent = 'That fits. The machine is running again.';
+    winTtl.textContent = 'Machine fixed!';
+    winBody.textContent = 'Same machine, different input — watch what changes:';
+    runsEl.innerHTML = '';
+
+    // the jam clears as the machine runs
+    stopFault();
+    loseBox.classList.remove('show');
+    jam = 1; updateJam();
+    rig.clear();
+    const a = rig.build(cur.a, cur.args);
+    playAnim(a, () => {
+      SFX.chime();    // fixed
+      winBox.classList.add('show');
+      btnNext.style.display = 'block';
+      runSamples();
+    });
+  } else {
+    // wrong tool: it physically doesn't fit. no damage, machine stays jammed.
+    busy = true;
+    SFX.buzz();       // refused
+    btn.classList.add('wrong');
+    btn.querySelector('.tick').textContent = '✕';
+    statusEl.className = 'status bad';
+    statusEl.textContent = 'That tool does not fit this machine. Nothing broke — try another.';
+
+    // say WHY this specific tool is wrong for this specific machine
+    const family = {
+      SCALE:'the weighing machines', GATE:'the yes/no gates', MOLD:'the casting moulds',
+      DECODE:'the decoder lenses', POUR:'the pouring hoppers', CASE:'the case levers',
+      TRIM:'the trimmers', CUT:'the cutting blades', REPLACE:'the stamping presses',
+      CLAW:'the claws', DRAWER:'the drawer units', FUNNEL:'the funnels',
+      MEASURE:'the measuring tools', FIND:'the magnifiers', SORT:'the sorting rails',
+      SETOP:'the overlapping rings', PAD:'the padding jigs', GLUE:'the glue nozzle',
+      COPY:'the duplicators'
+    };
+    const where = family[o.arch] || 'a different machine';
+    loseBody.innerHTML = '<b>' + o.name + '()</b> lives on ' + where +
+      ', not on this one. The jam stays until the right tool shows up.';
+    loseBox.classList.add('show');
+
+    // a visible refusal: the tool bounces off the machine
+    if(!shaken){
+      shaken = true;
+      const startX = machine.position.x;
+      const s = performance.now();
+      (function jiggle(now){
+        const p = Math.min(1, (now - s) / 420);
+        machine.position.x = startX + Math.sin(p*Math.PI*4) * 0.09 * (1-p);
+        if(p < 1) requestAnimationFrame(jiggle);
+        else machine.position.x = startX;
+      })(performance.now());
+    }
+
+    setTimeout(() => {
+      btn.classList.remove('wrong');
+      btn.querySelector('.tick').textContent = '·';
+      busy = false;
+    }, 700);
+  }
+}
+
+// ---------- after the fix: keep the machine running ----------
+// One machine, several inputs. The point is that the SAME tool gives
+// DIFFERENT answers — that is what a function means.
+const SAMPLES = window.SAMPLES || {};
+
+function sampleRows(cap){
+  const rows = (SAMPLES[cap.n] || []).slice(0, 3);
+  if(rows.length) return rows;
+  return [{ ex: cap.ex, v: cap.v }];
+}
+
+function runSamples(){
+  const rows = sampleRows(cur);
+  runsEl.innerHTML = '';
+
+  rows.forEach((row, i) => {
+    const d = document.createElement('div');
+    d.className = 'run pending';
+    d.innerHTML = '<span class="call">' + row.ex + '</span>' +
+      '<span class="arrow">→</span><span class="val">…</span>';
+    runsEl.appendChild(d);
+  });
+
+  // walk through them one at a time, replaying the machine each round
+  let i = 0;
+  (function next(){
+    if(i >= rows.length) return;
+    const row = rows[i];
+    const el = runsEl.children[i];
+    const cap = cur;
+
+    rig.clear();
+    const a = rig.build(cap.a, row.args || cap.args);
+    playAnim(a, () => {
+      el.classList.remove('pending');
+      el.querySelector('.val').textContent = row.v;
+      if(row.after){
+        const n = document.createElement('span');
+        n.className = 'note';
+        n.textContent = 'returned ' + row.v + ', but the thing became ' + row.after;
+        el.appendChild(n);
+      }
+      i++;
+      setTimeout(next, 220);
+    });
+  })();
+}
+
+btnReset.addEventListener('click', () => { if(!busy) loadRound(null); });
+btnNext.addEventListener('click', () => { if(!busy) loadRound(null); });
+
+// ---------- go ----------
+resize();
+requestAnimationFrame(tick);
+// deep link: boss.html?f=sorted loads that machine, handy for sharing a puzzle
+const wantName = new URLSearchParams(location.search).get('f');
+const wantCap = wantName ? CAPS.find(c => c.n === wantName) : null;
+loadRound(wantCap || null);
+
+// expose a tiny hook so the page can be driven in tests
+window.__boss = { load: n => loadRound(CAPS.find(c => c.n === n) || null), get cap(){ return cur; } };
+</script>
+</body>
+</html>

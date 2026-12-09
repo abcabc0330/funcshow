@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Glue Bottle (join)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#e24b4a;--amber:#ef9f27;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row button{flex:1;min-width:80px;padding:10px 0;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-family:"SF Mono",monospace;font-size:13px;
+    font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+  .row button:hover{background:#2a3550}
+  .row button.on{background:var(--accent);color:#3a2200;border-color:transparent}
+  button.go{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button.go:hover{filter:brightness(1.08)}
+  button.go:active{transform:scale(.98)}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap;min-height:58px}
+  .status{min-height:42px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🧴 Glue Bottle · join</h1>
+      <p class="sub">The opposite of the splitter. Squirt glue between separate strings to stick them into <b>one long string</b> — the glue itself becomes a little block in between.</p>
+    </div>
+
+    <div>
+      <div class="label">Glue (separator)</div>
+      <div class="row" id="seps">
+        <button data-sep=" " class="on">space " "</button>
+        <button data-sep=",">comma ","</button>
+        <button data-sep="-">dash "-"</button>
+      </div>
+    </div>
+
+    <button class="go" id="btnGo">Glue them!</button>
+    <button class="ghost" id="btnReset">Reset</button>
+
+    <div class="status" id="status">Three fruit strings wait. Pick a glue, then stick them together.</div>
+
+    <div>
+    <div class="flow" data-origin="[&quot;tomato&quot;,&quot;banana&quot;,&quot;cherry&quot;]" data-func="join" data-code="&quot; &quot;.join(fruits)"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code"><span style="color:#5c6b82"># pick a glue to see the code</span></div>
+    </div>
+
+    <p class="sub">💡 <b>split</b> cut one string into many. <b>join</b> glues many back into one.
+      The glue you pick <b>becomes a real block</b> between the pieces.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="method" data-vars="join"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.getElementById('stage');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const btnGo=document.getElementById('btnGo'),btnReset=document.getElementById('btnReset');
+let sep=' ', running=false;
+
+function sepName(s){return s===' '?'space':s===','?'comma':'dash';}
+document.querySelectorAll('#seps button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#seps button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');sep=b.dataset.sep;
+    codeEl.textContent=`${JSON.stringify(sep)}.join(fruits)`;
+    statusEl.textContent=`Glue = ${sepName(sep)}. Press "Glue them!".`;
+  });
+});
+codeEl.textContent=`" ".join(fruits)`;
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,26,48);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,100);
+camera.position.set(0,9,16);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,1.6,0);controls.enableDamping=true;
+controls.minDistance=8;controls.maxDistance=30;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,1.6,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(6,12,9);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+const BELT_Y=0.55;
+// a workbench
+const bench=new THREE.Mesh(new THREE.BoxGeometry(16,0.2,2.4),new THREE.MeshStandardMaterial({color:0x2a3346,roughness:.8}));
+bench.position.set(0,BELT_Y,0);scene.add(bench);
+for(const lx of [-7,7]) for(const lz of [-0.9,0.9]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(0.16,BELT_Y,0.16),new THREE.MeshStandardMaterial({color:0x3a4763}));
+  leg.position.set(lx,BELT_Y/2,lz);scene.add(leg);
+}
+
+// glue bottle standing above the bench center
+const bottle=new THREE.Group();
+const bBody=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.95,2.0,24),new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.4}));
+bBody.position.y=3.0;bottle.add(bBody);
+const bCap=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.55,0.9,20),new THREE.MeshStandardMaterial({color:0x3a4763,roughness:.5}));
+bCap.position.y=4.4;bottle.add(bCap);
+const bNozzle=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.6,16),new THREE.MeshStandardMaterial({color:0x3a4763,metalness:.4,roughness:.4}));
+bNozzle.position.y=5.0;bottle.add(bNozzle);
+const bLabel=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.6,0.08),new THREE.MeshStandardMaterial({color:0xfff3c4,roughness:.6}));
+bLabel.position.set(0,3.0,0.94);bottle.add(bLabel);
+bottle.position.set(0,0,0);scene.add(bottle);
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.font='bold 52px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(2.2,0.8,1);return sp;
+}
+const glabel=makeLabel('join()','#f59e0b');glabel.position.set(0,5.9,0);bottle.add(glabel);
+
+// 3 fruit strings, each a row of red cubes with a letter label
+const FRUITS=['tomato','banana','cherry'];
+const cubeGeo=new THREE.BoxGeometry(0.62,0.62,0.62);
+const redMat=new THREE.MeshStandardMaterial({color:0xe24b4a,roughness:.45});
+const sepCubeMat=new THREE.MeshStandardMaterial({color:0xef9f27,roughness:.4});
+const groups=[];
+function buildGroups(){
+  groups.forEach(g=>scene.remove(g.group));groups.length=0;
+  const startX=-5.2, gap=5.0;
+  FRUITS.forEach((word,i)=>{
+    const g=new THREE.Group();
+    word.split('').forEach((ch,k)=>{
+      const cube=new THREE.Mesh(cubeGeo,redMat);
+      cube.position.set((k-(word.length-1)/2)*0.68,BELT_Y+0.45,0);
+      g.add(cube);
+      if(k===0){ /* label on first cube via sprite below */ }
+    });
+    const lab=makeLabel(`"${word}"`,'#ff9b9a');lab.position.set(0,BELT_Y+1.35,0);g.add(lab);
+    g.position.set(startX+i*gap,0,0);
+    scene.add(g);groups.push({group:g,homeX:g.position.x,word});
+  });
+}
+buildGroups();
+// separator cubes (hidden until glue)
+const sepCubes=[];
+for(let i=0;i<2;i++){
+  const c=new THREE.Mesh(cubeGeo,sepCubeMat);
+  c.position.set(0,BELT_Y+0.45,0);c.visible=false;scene.add(c);sepCubes.push(c);
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EASE=t=>t*t*(3-2*t);
+function moveTo(obj,target,dur){
+  return new Promise(res=>{const from=obj.position.clone(),t0=performance.now();
+    (function st(now){const p=Math.min(1,(now-t0)/dur),e=EASE(p);obj.position.lerpVectors(from,target,e);
+      if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+}
+
+async function go(){
+  if(running)return;running=true;btnGo.disabled=true;
+  statusEl.textContent=`Squirting ${sepName(sep)} glue…`;
+  SFX.chomp();   // the bottle squirts
+  codeEl.textContent=`${JSON.stringify(sep)}.join(fruits)`;
+  // bottle tilt + a glue drop falls.
+  // Squeezing glue is a slow action: the bottle leans in, holds while the drop
+  // forms and falls, then rights itself. At 500 ms it read as a twitch.
+  const t0=performance.now();
+  (function tilt(now){
+    const p=Math.min(1,(now-t0)/1400);
+    // lean over the first 35%, hold, straighten over the last 25%
+    let a;
+    if (p < 0.35) a = 0.25 * (p / 0.35);
+    else if (p < 0.75) a = 0.25;
+    else a = 0.25 * (1 - (p - 0.75) / 0.25);
+    bottle.rotation.z = a;
+    if(p<1)requestAnimationFrame(tilt);
+  })(performance.now());
+  await sleep(1400);
+  // slide the three groups together toward center
+  statusEl.textContent='The strings slide together…';
+  const targets=[-2.6,0,2.6];
+  await Promise.all(groups.map((g,i)=>moveTo(g.group,new THREE.Vector3(targets[i],0,0),1200)));
+  // reveal separator cubes between them
+  sepCubes.forEach((c,i)=>{c.visible=true;c.position.set(targets[i]+2.15,BELT_Y+0.45,0);});
+  SFX.pop();     // the separator blocks appear
+  const s0=performance.now();
+  (function pop(now){const p=Math.min(1,(now-s0)/700);
+    sepCubes.forEach(c=>{c.scale.setScalar(0.4+0.6*EASE(p));});
+    if(p<1)requestAnimationFrame(pop);})(performance.now());
+  await sleep(800);
+  statusEl.textContent=`Stuck! One long string with ${sepName(sep)} glue between the pieces.`;
+  SFX.chime();   // joined
+  FlowPanel.result(FRUITS.join(sep));
+  btnGo.disabled=false;running=false;
+}
+function reset(){
+  if(running)return;
+  buildGroups();sepCubes.forEach(c=>{c.visible=false;c.scale.setScalar(1);});
+  statusEl.textContent='Three fruit strings wait. Pick a glue, then stick them together.';
+}
+btnGo.addEventListener('click',go);
+btnReset.addEventListener('click',reset);
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

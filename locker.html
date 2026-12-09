@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Lockers (dictionary)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;--pink:#ed93b1;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row button{flex:1;min-width:72px;padding:10px 0;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-family:"SF Mono",monospace;font-size:13px;
+    font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+  .row button:hover{background:#2a3550}
+  .row button.on{background:var(--pink);color:#3a0f22;border-color:transparent}
+  .resultbox{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;
+    font-family:"SF Mono",monospace;font-size:15px;min-height:46px}
+  .resultbox .k{color:var(--pink)} .resultbox .v{color:var(--green);font-weight:800}
+  .resultbox .err{color:var(--red)}
+  button.go{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button.go:hover{filter:brightness(1.08)}
+  button.go:active{transform:scale(.98)}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap}
+  .status{min-height:42px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🗄️ Lockers · dictionary</h1>
+      <p class="sub">A dictionary is a row of labeled lockers. The <b>key</b> is the label on the door; the <b>value</b> is what's inside. Pick a key to open its locker.</p>
+    </div>
+
+    <div>
+      <div class="label">Pick a key</div>
+      <div class="row" id="keys">
+        <button data-k="apple" class="on">"apple"</button>
+        <button data-k="banana">"banana"</button>
+        <button data-k="cherry">"cherry"</button>
+        <button data-k="dragonfruit">"dragonfruit"</button>
+      </div>
+    </div>
+
+    <div class="resultbox" id="result">locker["apple"] → <span class="v">3</span></div>
+
+    <button class="go" id="btnGo">Open the locker!</button>
+    <button class="ghost" id="btnReset">Reset</button>
+
+    <div class="status" id="status">Pick a key, then open its locker.</div>
+
+    <div>
+    <div class="flow" data-origin="locker dict" data-func="lookup" data-code="locker[&quot;apple&quot;]"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code">locker = {"apple": 3, "banana": 5, "cherry": 2}
+
+locker["apple"]</div>
+    </div>
+
+    <p class="sub">💡 The label is the <b>key</b>. It opens exactly one locker, straight to its <b>value</b> — no counting through the row. A key that isn't there causes a <b>KeyError</b>.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="dict"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// the dictionary data
+const LOCKER={"apple":3,"banana":5,"cherry":2};
+let key='apple', running=false;
+
+const stage=document.getElementById('stage');
+const resultEl=document.getElementById('result');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const btnGo=document.getElementById('btnGo'),btnReset=document.getElementById('btnReset');
+function syncUI(){
+  const has=key in LOCKER;
+  resultEl.innerHTML = has
+    ? `locker["${key}"] → <span class="v">${LOCKER[key]}</span>`
+    : `locker["${key}"] → <span class="err">KeyError!</span>`;
+  codeEl.textContent=`locker = {"apple": 3, "banana": 5, "cherry": 2}\n\nlocker["${key}"]`;
+}
+document.querySelectorAll('#keys button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#keys button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');key=b.dataset.k;syncUI();
+    statusEl.textContent=`Key "${key}" selected. Open its locker.`;
+  });
+});
+syncUI();
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,26,48);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,100);
+camera.position.set(0,6,14);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2.2,0);controls.enableDamping=true;
+controls.minDistance=7;controls.maxDistance=28;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,2.2,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(6,12,9);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+const cabMat=new THREE.MeshStandardMaterial({color:0xed93b1,roughness:.5});
+const doorMat=new THREE.MeshStandardMaterial({color:0xd4537e,roughness:.45});
+const frameMat=new THREE.MeshStandardMaterial({color:0x2a3346,roughness:.7});
+const goldMat=new THREE.MeshStandardMaterial({color:0xffd166,roughness:.3,metalness:.6});
+
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.font='bold 48px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(2.0,0.75,1);return sp;
+}
+
+// three lockers
+const KEYS=['apple','banana','cherry'];
+const doors={};
+const valueBalls={};
+KEYS.forEach((k,i)=>{
+  const g=new THREE.Group();
+  const W=2.4,H=3.4,D=1.4;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),cabMat);
+  body.position.y=H/2;g.add(body);
+  // inner dark cavity
+  const cavity=new THREE.Mesh(new THREE.BoxGeometry(W-0.3,H-0.3,0.1),new THREE.MeshStandardMaterial({color:0x1a1020}));
+  cavity.position.set(0,H/2,D/2-0.02);g.add(cavity);
+  // door pivots on left edge
+  const pivot=new THREE.Group();pivot.position.set(-W/2+0.05,H/2,D/2+0.05);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(W-0.15,H-0.2,0.12),doorMat);
+  door.position.set((W-0.15)/2,0,0);pivot.add(door);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),goldMat);
+  knob.position.set(W-0.35,0,0.1);pivot.add(knob);
+  g.add(pivot);
+  doors[k]=pivot;
+  // label plate above the door
+  const lab=makeLabel(`"${k}"`,'#fff3c4');lab.position.set(0,H+0.55,0);g.add(lab);
+  // value ball inside (hidden by door)
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(0.45,20,16),
+    new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x145a2a,emissiveIntensity:.7,roughness:.3}));
+  ball.position.set(0,H/2,D/2-0.1);g.add(ball);
+  const vlab=makeLabel(String(LOCKER[k]),'#ffffff');vlab.position.set(0,0.65,0);vlab.scale.set(0.9,0.6,1);ball.add(vlab);
+  valueBalls[k]=ball;
+  g.position.set((i-1)*3.0,0,0);
+  scene.add(g);
+});
+
+// a spare "unknown" slot for KeyError
+const unknown=new THREE.Group();
+const uBody=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.4,1.4),frameMat);uBody.position.y=1.7;unknown.add(uBody);
+const uLab=makeLabel('? no key','#ef4444');uLab.position.set(0,3.95,0);unknown.add(uLab);
+const uDoor=new THREE.Mesh(new THREE.BoxGeometry(2.25,3.2,0.12),new THREE.MeshStandardMaterial({color:0x1a2130,roughness:.6}));
+uDoor.position.set(0,1.7,0.76);unknown.add(uDoor);
+unknown.position.set(4.5,0,0);scene.add(unknown);
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function openDoor(pivot){
+  return new Promise(res=>{const t0=performance.now();
+    (function st(now){const p=Math.min(1,(now-t0)/1150),e=1-Math.pow(1-p,2);
+      pivot.rotation.y=-e*1.9;
+      if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+}
+function closeDoor(pivot){
+  return new Promise(res=>{const t0=performance.now(),from=pivot.rotation.y;
+    (function st(now){const p=Math.min(1,(now-t0)/850);
+      pivot.rotation.y=from*(1-p);
+      if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+}
+function popBall(ball){
+  return new Promise(res=>{const t0=performance.now();
+    (function st(now){const p=Math.min(1,(now-t0)/1000),e=1-Math.pow(1-p,3);
+      ball.position.z=0.7+e*1.5;
+      ball.position.y=1.7+Math.sin(p*Math.PI)*0.6;
+      if(p<1)requestAnimationFrame(st);else{ball.position.z=0.7;ball.position.y=1.7;res();}}) (performance.now());});
+}
+
+async function go(){
+  SFX.tick();
+  if(running)return;running=true;btnGo.disabled=true;
+  const has=key in LOCKER;
+  if(has){
+    statusEl.textContent=`Key "${key}" found. Opening its locker…`;
+    await openDoor(doors[key]);
+    await popBall(valueBalls[key]);
+    resultEl.innerHTML=`locker["${key}"] → <span class="v">${LOCKER[key]}</span>`;
+    statusEl.textContent=`Value ${LOCKER[key]} popped out! The label went straight to the right locker.`;
+  SFX.chime();
+  FlowPanel.result(String(LOCKER[key]));
+    await sleep(1100);
+    await popBall(valueBalls[key]);
+    await closeDoor(doors[key]);
+  }else{
+    statusEl.textContent=`No locker is labeled "${key}"…`;
+    await sleep(1300);
+    uDoor.material.color.setHex(0xef4444);
+    resultEl.innerHTML=`locker["${key}"] → <span class="err">KeyError!</span>`;
+    statusEl.textContent='KeyError — that label does not exist in this dictionary.';
+    await sleep(1300);
+    uDoor.material.color.setHex(0x1a2130);
+  }
+  btnGo.disabled=false;running=false;
+}
+function reset(){
+  if(running)return;
+  KEYS.forEach(k=>{doors[k].rotation.y=0;valueBalls[k].position.set(0,1.7,0.7-0.6);});
+  statusEl.textContent='Pick a key, then open its locker.';
+}
+btnGo.addEventListener('click',go);
+btnReset.addEventListener('click',reset);
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

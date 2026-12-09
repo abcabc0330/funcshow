@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · for ... in vs for ... range</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--blue:#4cc9f0;--pink:#ff8fab;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:370px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tabs button{padding:10px 6px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer;
+    font-family:"SF Mono",monospace;transition:all .15s}
+  .tabs button.on{background:var(--accent);color:#3a2200;border-color:transparent}
+  .tabs button:hover:not(.on){background:#2a3550}
+  .tracker{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;
+    font-family:"SF Mono",monospace;font-size:14px;min-height:52px}
+  .tracker .big{font-size:24px;font-weight:800;color:var(--green);display:block;margin-top:4px}
+  .tracker .big.bump{color:var(--accent)}
+  button.go{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button.go:hover{filter:brightness(1.08)}
+  button.go:active{transform:scale(.98)}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap;min-height:76px}
+  .kw{color:#c792ea}.num{color:#f78c6c}.var{color:#e8edf6}.fn{color:#82aaff}.cm{color:#5c6b82}.str{color:#c3e88d}
+  .status{min-height:48px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:48vh}#stage{min-height:52vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🔁 for loop · two ways</h1>
+      <p class="sub">Same belt, same stamper. Only one thing changes: what the loop hands you each turn — <b>the item itself</b>, or its <b>index number</b>.</p>
+    </div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">Loop style</div>
+      <div class="tabs" id="tabs">
+        <button data-mode="in" class="on">for x in items</button>
+        <button data-mode="range">for i in range(n)</button>
+        <button data-mode="string" style="grid-column:1 / -1">for ch in "cat"</button>
+      </div>
+      </div>
+
+    <div class="tracker" id="tracker">
+      each turn hands you:
+      <span class="big" id="curVal">—</span>
+    </div>
+
+    <button class="go" id="btnGo">Run the loop</button>
+    <button class="ghost" id="btnReset">Reset</button>
+
+    <div class="status" id="status">Pick a loop style, then run it down the belt.</div>
+
+    <div>
+    <div class="flow" data-origin="3 items" data-func="for … in" data-code="for x in items:  stamp(x)"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code"></div>
+    </div>
+
+    <p class="sub" id="tip">💡 <b>for x in items</b> gives you the thing: "apple", "banana", "cherry".</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="for-in" data-vars="x in items"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const ITEMS=['apple','banana','cherry'];
+const WORD='cat';
+const N=ITEMS.length;
+// what each box shows, per mode
+function boxText(k){
+  if(mode==='in') return ITEMS[k];
+  if(mode==='string') return WORD[k];
+  return String(k);
+}
+let mode='in', running=false, boxes=[];
+
+const stage=document.getElementById('stage');
+const curVal=document.getElementById('curVal');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const tipEl=document.getElementById('tip');
+const btnGo=document.getElementById('btnGo'),btnReset=document.getElementById('btnReset');
+
+function syncUI(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  curVal.textContent='—';
+  if(mode==='in'){
+    codeEl.innerHTML=`<span class="kw">for</span> <span class="var">fruit</span> <span class="kw">in</span> <span class="fn">items</span>:\n    <span class="fn">stamp</span>(<span class="var">fruit</span>)   <span class="cm"># fruit = "apple" …</span>`;
+    tipEl.innerHTML='💡 <b>for x in items</b> gives you the <b>thing itself</b>: "apple", "banana", "cherry".';
+  }else if(mode==='string'){
+    codeEl.innerHTML=`<span class="kw">for</span> <span class="var">ch</span> <span class="kw">in</span> <span class="str">"cat"</span>:\n    <span class="fn">stamp</span>(<span class="var">ch</span>)   <span class="cm"># ch = 'c', 'a', 't'</span>`;
+    tipEl.innerHTML='💡 <b>for ch in "cat"</b> walks the string one <b>character-block</b> at a time: c, a, t.';
+  }else{
+    codeEl.innerHTML=`<span class="kw">for</span> <span class="var">i</span> <span class="kw">in</span> <span class="fn">range</span>(<span class="num">${N}</span>):\n    <span class="fn">stamp</span>(<span class="var">i</span>)   <span class="cm"># i = 0, 1, 2</span>`;
+    tipEl.innerHTML='💡 <b>for i in range(n)</b> gives you the <b>number</b>: 0, 1, 2 — count, not the thing.';
+  }
+}
+document.querySelectorAll('#tabs button').forEach(b=>{
+  b.addEventListener('click',()=>{ if(running)return; mode=b.dataset.mode; buildBoxes(); syncUI();
+    statusEl.textContent = mode==='in' ? 'Belt loaded with items. Run it.'
+      : mode==='string' ? 'Belt loaded with characters of "cat". Run it.'
+      : 'Belt loaded with index numbers. Run it.'; });
+});
+syncUI();
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,30,54);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,120);
+camera.position.set(0,9,19);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,1.4,0);controls.enableDamping=true;
+controls.minDistance=9;controls.maxDistance=34;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,1.4,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.25));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(8,16,10);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+const BELT_Y=0.5;
+const belt=new THREE.Mesh(new THREE.BoxGeometry(18,0.2,2.2),new THREE.MeshStandardMaterial({color:0x2a3346,roughness:.8}));
+belt.position.set(0,BELT_Y,0);scene.add(belt);
+for(let x=-8;x<=8;x+=1.5){
+  const r=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,2.1,12),new THREE.MeshStandardMaterial({color:0x4a5570,metalness:.4,roughness:.5}));
+  r.rotation.x=Math.PI/2;r.position.set(x,BELT_Y+0.12,0);scene.add(r);
+}
+// stamper
+const stamper=new THREE.Group();
+const arm=new THREE.Mesh(new THREE.BoxGeometry(0.5,2.4,0.5),new THREE.MeshStandardMaterial({color:0x4cc9f0,metalness:.4,roughness:.4}));
+arm.position.y=2.3;stamper.add(arm);
+const head=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.5,1.4),new THREE.MeshStandardMaterial({color:0x1d6f86,metalness:.3,roughness:.4}));
+head.position.y=1.1;stamper.add(head);
+stamper.position.set(0,0,0);scene.add(stamper);
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.font='bold 48px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(1.9,0.7,1);return sp;
+}
+// collection bin
+const bin=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.1,1.8),new THREE.MeshStandardMaterial({color:0x22c55e,roughness:.5,transparent:true,opacity:.35}));
+bin.position.set(9.5,0.55,0);scene.add(bin);
+
+const boxGeo=new THREE.BoxGeometry(0.85,0.85,0.85);
+function buildBoxes(){
+  boxes.forEach(b=>scene.remove(b.mesh));boxes=[];
+  const gap=1.6,startX=-(N-1)*gap/2-4;
+  for(let k=0;k<N;k++){
+    const m=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:0xef9f27,roughness:.5}));
+    m.position.set(startX+k*gap,BELT_Y+0.55,0);
+    const text = boxText(k);
+    const tag=makeLabel(text,'#3a2200');
+    tag.position.y=0.78;tag.scale.set(1.5,0.55,1);m.add(tag);
+    scene.add(m);
+    boxes.push({mesh:m,homeX:m.position.x,text});
+  }
+}
+buildBoxes();
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EASE=t=>t*t*(3-2*t);
+
+async function go(){
+  SFX.tick();
+  if(running)return;running=true;btnGo.disabled=true;
+  curVal.textContent='—';
+  statusEl.textContent = mode==='in' ? 'Loop starts — handing you each item.'
+    : mode==='string' ? 'Loop starts — handing you each character.'
+    : 'Loop starts — handing you each index.';
+  await sleep(700);
+  for(let k=0;k<N;k++){
+    const b=boxes[k];
+    const handed = mode==='range' ? b.text : (mode==='string' ? `'${b.text}'` : `"${b.text}"`);
+    curVal.textContent=handed;
+    curVal.classList.add('bump');setTimeout(()=>curVal.classList.remove('bump'),220);
+    statusEl.textContent = mode==='in'
+      ? `fruit = "${b.text}" — the loop hands you the item.`
+      : mode==='string'
+      ? `ch = '${b.text}' — the loop hands you one character-block.`
+      : `i = ${b.text} — the loop hands you the number.`;
+    // stamp animation
+    const t0=performance.now();
+    (function drop(now){const p=Math.min(1,(now-t0)/600);head.position.y=1.1-Math.sin(p*Math.PI)*0.5;
+      if(p<1)requestAnimationFrame(drop);})(performance.now());
+    await sleep(560);
+    b.mesh.material.color.setHex(0x22c55e);
+    // slide to bin
+    await new Promise(res=>{const st=performance.now(),dur=1050,from=b.mesh.position.x;
+      (function sp(now){const p=Math.min(1,(now-st)/dur),e=EASE(p);b.mesh.position.x=from+(9.5-from)*e;
+        if(p<1)requestAnimationFrame(sp);else res();})(performance.now());});
+  }
+  statusEl.textContent = mode==='in'
+    ? `Done! You got each item: ${ITEMS.map(x=>'"'+x+'"').join(', ')}.`
+    : mode==='string'
+    ? `Done! You walked the string one block at a time: ${WORD.split('').map(c=>"'"+c+"'").join(', ')}.`
+    : `Done! You got each number: ${ITEMS.map((_,i)=>i).join(', ')}.`;
+  btnGo.disabled=false;running=false;
+  SFX.chime();
+  FlowPanel.result(mode==='range' ? '0, 1, 2' : mode==='string' ? "'c','a','t'" : '"apple","banana","cherry"');
+}
+function reset(){
+  if(running)return;
+  buildBoxes();head.position.y=1.1;curVal.textContent='—';
+  statusEl.textContent='Pick a loop style, then run it down the belt.';
+}
+btnGo.addEventListener('click',go);
+btnReset.addEventListener('click',reset);
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

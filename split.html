@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Split (Knife)</title>
+<style>
+  :root {
+    --bg: #22304a;
+    --panel: #171e2e;
+    --panel-2: #1f2839;
+    --border: #2c374b;
+    --text: #e8edf6;
+    --muted: #93a0b8;
+    --accent: #4cc9f0;
+    --red: #e24b4a;
+    --amber: #ef9f27;
+    --green: #639922;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  #app { display: flex; height: 100vh; }
+  #stage { flex: 1; position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #side { width: 340px; background: var(--panel); border-left: 1px solid var(--border);
+    padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0; }
+  .row { display: flex; gap: 8px; }
+  button { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background .15s, transform .1s; }
+  button:hover { background: #2a3550; }
+  button:active { transform: scale(.98); }
+  button.primary { background: var(--accent); color: #08222c; border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .codebox { background: #0b1018; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word; }
+  .kw { color: #c792ea; } .str { color: #c3e88d; } .fn { color: #82aaff; } .num { color: #f78c6c; } .cm { color: #5c6b82; }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .status { min-height: 20px; font-size: 13px; color: var(--muted); transition: opacity .15s; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge.red { background: rgba(226,75,74,.18); color: #ff9b9a; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--red); }
+  #hint { position: absolute; bottom: 14px; left: 14px; font-size: 12px; color: var(--muted);
+    background: rgba(15,20,32,.7); padding: 6px 10px; border-radius: 6px; pointer-events: none; }
+  @media (max-width: 760px) {
+    #app { flex-direction: column; }
+    #side { width: 100%; border-left: none; border-top: 1px solid var(--border); max-height: 45vh; }
+    #stage { min-height: 55vh; }
+  }
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="hint">drag to orbit · scroll to zoom</div>
+  </div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>✂️ The Splitter · split</h1>
+      <p class="sub">A row of character blocks gets <b>snipped</b> apart at a separator into several strings.</p>
+    </div>
+
+    <div class="legend"><span class="dot"></span> Red block = one character</div>
+
+    <div>
+      <div class="label">Input box</div>
+      <div class="codebox" id="inputBox"><span class="str">"a,b,c"</span></div>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="btnCut">Cut!  split(",")</button>
+      <button id="btnReset">Reset</button>
+    </div>
+
+    <div class="status" id="status">Press "Cut" to push the box into the knife</div>
+
+    <div>
+    <div class="flow" data-origin="&quot;a,b,c&quot;" data-func="split(&quot;,&quot;)" data-code="&quot;a,b,c&quot;.split(&quot;,&quot;)"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code"><span class="str">"a,b,c"</span>.<span class="fn">split</span>(<span class="str">","</span>)</div>
+    </div>
+
+    <div>
+      <div class="label">Output (a list)</div>
+      <div class="codebox" id="output"><span class="cm">—</span></div>
+    </div>
+
+    <p class="sub">💡 Note: the original <span class="str">"a,b,c"</span> box is <b>still there</b> —
+      strings are immutable. split just hands you a brand-new thing (a list).</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="method" data-vars="split"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage = document.getElementById('stage');
+const statusEl = document.getElementById('status');
+const codeEl = document.getElementById('code');
+const outputEl = document.getElementById('output');
+const btnCut = document.getElementById('btnCut');
+const btnReset = document.getElementById('btnReset');
+
+// ---------- renderer / scene ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x22304a);
+scene.fog = new THREE.Fog(0x22304a, 22, 40);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 6;
+controls.maxDistance = 30;
+controls.maxPolarAngle = Math.PI / 2.05;
+
+// The whole rig runs from x=-9 (input blocks) to x=+9 (output), so the camera
+// has to be framed on that span, not on an arbitrary point. Three separate
+// lookAt/target values used to fight each other here and pushed the scene off
+// to the left edge.
+// Fit the camera to whatever the scene actually contains. The belt, the knife
+// and the block row are all different widths, so a hard-coded distance always
+// crops something or leaves the scene stranded in a corner.
+let framed = false;
+function frameScene(force){
+  if (framed && !force) return;
+  const box = new THREE.Box3();
+  scene.traverse(o => {
+    if (!o.isMesh && !o.isLine && !o.isSprite) return;
+    if (!o.visible) return;
+    // skip the huge ground plane: it would blow the bounds out to the horizon
+    if (o.geometry && o.geometry.type === 'PlaneGeometry') return;
+    box.expandByObject(o);
+  });
+  if (box.isEmpty()) return;
+
+  const size = box.getSize(new THREE.Vector3());
+  const mid  = box.getCenter(new THREE.Vector3());
+
+  const vFov = camera.fov * Math.PI / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov/2) * camera.aspect);
+
+  // Looking down at an angle foreshortens Y, so the usable vertical extent on
+  // screen is larger than the raw height. Fit X tightly and let Y follow.
+  // Frame on the machine, not on the full belt run: the belt is long and flat,
+  // so fitting it exactly leaves the actual machine as a speck in the middle.
+  // Frame on the machine plus a little belt either side. Fitting the whole
+  // 22-unit belt makes the press a speck; fitting only the press crops it.
+  // The lesson is the whole run: input blocks -> press -> output blocks. Frame
+  // all three so the child sees cause and effect in one shot. The rig is wide
+  // and flat, so width decides the distance and the empty bands above/below are
+  // unavoidable at this aspect -- better a readable wide shot than a cropped one.
+  const fitW = Math.min(size.x, 21) * 1.02;
+  const fitH = Math.max(size.y * 1.1, 5.5);
+  const distH = (fitW / 2) / Math.tan(hFov / 2);
+  const distV = (fitH / 2) / Math.tan(vFov / 2);
+  const dist  = Math.max(distH, distV) + size.z * 0.35;
+
+  // A steeper look-down fills the tall stage: the belt surface (and the floor
+  // behind it) cover the lower half instead of leaving a dead band under it.
+  const pitch = 0.52;                       // radians above the horizon
+
+  // Aim slightly ABOVE the rig. Looking at the rig centre leaves it high in the
+  // frame because the floor stretches away below it; nudging the aim up drops
+  // the rig into the middle of the stage.
+  const aimY  = mid.y - size.y * 0.42;
+
+  controls.target.set(mid.x, aimY, 0);
+  camera.position.set(
+    mid.x,
+    aimY + Math.sin(pitch) * dist,
+    Math.cos(pitch) * dist
+  );
+  camera.lookAt(mid.x, aimY, 0);
+  controls.update();
+  framed = true;
+}
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  if (typeof frameScene === 'function') frameScene();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight(0xbcd3ff, 0x2a3346, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(4, 12, 8);
+scene.add(sun);
+const fillL = new THREE.DirectionalLight(0x88aaff, 0.8);
+fillL.position.set(-6, 5, -4);
+scene.add(fillL);
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+// ---------- materials ----------
+const M = {
+  belt:   new THREE.MeshStandardMaterial({ color: 0x2a3346, roughness: .9 }),
+  beltEdge: new THREE.MeshStandardMaterial({ color: 0x3a4763, roughness: .8 }),
+  cube:   new THREE.MeshStandardMaterial({ color: 0xe24b4a, roughness: .45, metalness: .05 }),
+  sep:    new THREE.MeshStandardMaterial({ color: 0xef9f27, roughness: .45, metalness: .05 }),
+  machine: new THREE.MeshStandardMaterial({ color: 0x4cc9f0, roughness: .35, metalness: .35 }),
+  machineDark: new THREE.MeshStandardMaterial({ color: 0x1d6f86, roughness: .4, metalness: .3 }),
+  blade:  new THREE.MeshStandardMaterial({ color: 0xe8edf6, roughness: .2, metalness: .8 }),
+  floor:  new THREE.MeshStandardMaterial({ color: 0x1a2842, roughness: 1 }),
+  wood:   new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: .55, metalness: .05 }),
+};
+
+// ---------- static: floor + conveyor ----------
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), M.floor);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.02;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// The floor is nearly the same colour as the background, so without a grid the
+// lower half of the stage reads as empty void. The grid gives the eye a ground
+// plane to sit the conveyor on.
+const grid = new THREE.GridHelper(60, 60, 0x2c3a54, 0x27354d);
+grid.position.y = 0.005;
+grid.material.transparent = true;
+grid.material.opacity = 0.38;
+scene.add(grid);
+
+const BELT_Y = 0.55;
+function makeBelt(x0, x1) {
+  const g = new THREE.Group();
+  const len = x1 - x0, cx = (x0 + x1) / 2;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 2.0), M.belt);
+  top.position.set(cx, BELT_Y, 0);
+  g.add(top);
+  // side rails
+  for (const z of [-1.05, 1.05]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.22, 0.12), M.beltEdge);
+    rail.position.set(cx, BELT_Y + 0.12, z);
+    g.add(rail);
+  }
+  // legs
+  for (const lx of [x0 + 0.4, x1 - 0.4]) {
+    for (const z of [-0.85, 0.85]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, BELT_Y, 0.12), M.beltEdge);
+      leg.position.set(lx, BELT_Y / 2, z);
+      g.add(leg);
+    }
+  }
+  scene.add(g);
+  return g;
+}
+makeBelt(-11, -1.2);   // input belt
+makeBelt(1.2, 11);     // output belt
+
+// ---------- the KNIFE (split = cutting food) ----------
+// A real gantry press, not a floating blade: base plate, two uprights, a
+// crossbeam, and the blade hanging from it. Kids read "machine" from the
+// frame, not from the cutting edge.
+const machine = new THREE.Group();
+
+const M2 = {
+  frame: new THREE.MeshStandardMaterial({ color: 0x53637f, roughness: .45, metalness: .55 }),
+  frameDark: new THREE.MeshStandardMaterial({ color: 0x2c374d, roughness: .5, metalness: .5 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xdfe7f2, roughness: .16, metalness: .92 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: 0x93a3ba, roughness: .3, metalness: .8 }),
+  base: new THREE.MeshStandardMaterial({ color: 0x39445c, roughness: .8, metalness: .2 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: .6, metalness: .05 }),
+  rivet: new THREE.MeshStandardMaterial({ color: 0x222831, roughness: .3, metalness: .7 }),
+};
+
+// --- base plate the whole press sits on ---
+const base = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 3.2), M2.base);
+base.position.set(0, 0.12, 0);
+machine.add(base);
+
+// --- two uprights ---
+for (const z of [-1.15, 1.15]) {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.9, 0.34), M2.frame);
+  post.position.set(0, 1.6, z);
+  machine.add(post);
+  // foot plate
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), M2.frameDark);
+  foot.position.set(0, 0.28, z);
+  machine.add(foot);
+}
+
+// --- crossbeam across the top ---
+const beam = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 3.0), M2.frame);
+beam.position.set(0, 3.15, 0);
+machine.add(beam);
+// hydraulic cylinder hanging from the beam
+const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.55, 20), M2.steelDark);
+cyl.position.set(0, 2.78, 0);
+machine.add(cyl);
+
+// --- the blade assembly (this is the part that travels) ---
+const bladeRig = new THREE.Group();
+const bladeBody = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.15, 2.5), M2.steel);
+bladeBody.position.y = 0.62;
+bladeRig.add(bladeBody);
+// sharpened lower edge
+const edge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 2.55), M2.steelDark);
+edge.position.y = 0.0;
+bladeRig.add(edge);
+// spine along the top of the blade
+const spine = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 2.6), M2.steelDark);
+spine.position.y = 1.15;
+bladeRig.add(spine);
+// wooden handle on the spine
+const handle = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 1.2), M2.wood);
+handle.position.y = 1.4;
+bladeRig.add(handle);
+for (const rz of [-0.3, 0.3]) {
+  const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 12), M2.rivet);
+  rv.rotation.x = Math.PI / 2;
+  rv.position.set(0, 1.4, rz);
+  bladeRig.add(rv);
+}
+bladeRig.position.y = 1.85;            // resting height
+machine.add(bladeRig);
+
+// label
+const label = makeTextSprite('split( )', '#4cc9f0');
+label.position.set(0, 3.95, 0);
+machine.add(label);
+
+// every part casts a shadow, so the rig reads as a solid object
+machine.traverse(o => {
+  if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+});
+
+machine.position.set(0, 0, 0);
+scene.add(machine);
+
+function makeTextSprite(text, color) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 56px system-ui, sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 50);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sp.scale.set(2.4, 0.9, 1);
+  return sp;
+}
+
+// ---------- cubes ----------
+// The input string "a,b,c" -> characters a , b , c
+const CHARS = ['a', ',', 'b', ',', 'c'];
+const X_START = -8.2, GAP = 0.78;
+const cubeGroup = new THREE.Group();
+scene.add(cubeGroup);
+const cubes = [];
+const cubeGeo = new THREE.BoxGeometry(0.66, 0.66, 0.66);
+
+function buildCubes() {
+  cubes.length = 0;
+  cubeGroup.clear();
+  CHARS.forEach((ch, i) => {
+    const mat = (ch === ',') ? M.sep : M.cube;
+    const mesh = new THREE.Mesh(cubeGeo, mat);
+    mesh.position.set(X_START + i * GAP, BELT_Y + 0.45, 0);
+    const lbl = makeCharSprite(ch, ch === ',' ? '#ef9f27' : '#ffffff');
+    lbl.position.y = 0; // attached relative
+    mesh.add(lbl);
+    cubeGroup.add(mesh);
+    cubes.push({ mesh, ch, home: mesh.position.clone(), isSep: ch === ',' });
+  });
+}
+function makeCharSprite(ch, color) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 84px system-ui, sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, 64, 70);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(0.7, 0.7, 1);
+  return sp;
+}
+buildCubes();
+
+// ---------- output boxes (result of split) ----------
+const outGroup = new THREE.Group();
+scene.add(outGroup);
+const outBoxes = [];
+const boxGeo = new THREE.BoxGeometry(1.5, 0.9, 1.5);
+function buildOutputs(parts) {
+  outGroup.clear();
+  outBoxes.length = 0;
+  const startX = 2.6, gapX = 2.4;
+  parts.forEach((part, i) => {
+    // the little list-cell box
+    const b = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({
+      color: 0x2f6f4f, roughness: .5, transparent: true, opacity: 0 }));
+    b.position.set(startX + i * gapX, BELT_Y + 0.6, 0);
+    const tag = makeTextSprite(`"${part}"`, '#c3e88d');
+    tag.position.y = 0.95;
+    tag.material.opacity = 0;
+    b.add(tag);
+    outGroup.add(b);
+    outBoxes.push({ mesh: b, tag });
+  });
+}
+
+// ---------- animation helpers ----------
+let animating = false;
+const EASE = t => 1 - Math.pow(1 - t, 3);
+const tweens = [];
+function tween(dur, onUpdate, onDone) {
+  tweens.push({ start: performance.now(), dur, onUpdate, onDone });
+}
+function runTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const t = tweens[i];
+    let p = (now - t.start) / t.dur;
+    if (p >= 1) { t.onUpdate(1); tweens.splice(i, 1); t.onDone && t.onDone(); }
+    else t.onUpdate(p);
+  }
+}
+
+function bladeSnap() {
+  // Only the blade travels. The gantry frame stays bolted down, which is what
+  // makes the motion read as a press rather than the whole machine sinking.
+  //
+  // Timing matters more than the geometry here. A 90 ms chop was over before the
+  // eye caught it, so the cut read as "the block just changed" instead of "the
+  // knife came down". A real press is slow on the way down, dwells at the
+  // bottom while it bites, then lifts back up.
+  const topY = 1.85, chopY = 0.72;
+  tween(420, p => {
+    // ease-in: starts slow, accelerates into the cut
+    bladeRig.position.y = THREE.MathUtils.lerp(topY, chopY, p * p);
+  }, () => {
+    SFX.chomp();                       // the bite lands at the bottom, not at the top
+    setTimeout(() => {                 // dwell: the blade holds while it cuts through
+      tween(360, q => {
+        // ease-out on the way up
+        bladeRig.position.y = THREE.MathUtils.lerp(chopY, topY, 1 - (1 - q) * (1 - q));
+      });
+    }, 220);
+  });
+}
+
+function setStatus(html) { statusEl.style.opacity = 0; setTimeout(() => { statusEl.innerHTML = html; statusEl.style.opacity = 1; }, 150); }
+
+function doSplit() {
+  if (animating) return;
+  animating = true;
+  btnCut.disabled = true;
+  setStatus('The box rolls into the knife…');
+  SFX.tick();
+
+  // phase 1: push cubes into machine
+  const enterX = -0.2;
+  const startPositions = cubes.map(c => c.mesh.position.clone());
+  tween(900, p => {
+    const e = EASE(p);
+    cubes.forEach((c, i) => {
+      c.mesh.position.x = THREE.MathUtils.lerp(startPositions[i].x, enterX + (i - 2) * 0.3, e);
+    });
+  }, () => {
+    // phase 2: blade snap
+    bladeSnap();
+    setStatus('✂️ Snip! Split at the commas');
+    // phase 3: cubes fly to output, grouping into 3 strings; separators fade
+    buildOutputs(['a', 'b', 'c']);
+    const targets = computeTargets();
+    const flyStart = cubes.map(c => c.mesh.position.clone());
+    tween(1000, p => {
+      const e = EASE(p);
+      cubes.forEach((c, i) => {
+        const t = targets[i];
+        c.mesh.position.x = THREE.MathUtils.lerp(flyStart[i].x, t.x, e);
+        c.mesh.position.y = THREE.MathUtils.lerp(flyStart[i].y, t.y, e);
+        c.mesh.position.z = THREE.MathUtils.lerp(flyStart[i].z, t.z, e);
+        if (c.isSep) c.mesh.material = M.sep, c.mesh.material.transparent = true, c.mesh.material.opacity = 1 - e;
+      });
+      outBoxes.forEach(o => {
+        o.mesh.material.opacity = e;
+        o.tag.material.opacity = e;
+      });
+    }, () => {
+      cubes.forEach(c => { if (c.isSep) c.mesh.visible = false; });
+      setStatus('Done! You got a <b>list</b> (3 strings)');
+      SFX.chime();
+  FlowPanel.result('["a", "b", "c"]');
+      codeEl.innerHTML =
+        `<span class="str">"a,b,c"</span>.<span class="fn">split</span>(<span class="str">","</span>)\n` +
+        `<span class="cm"># → ['a', 'b', 'c']</span>`;
+      outputEl.innerHTML = `<span class="fn">[</span><span class="str">'a'</span>, <span class="str">'b'</span>, <span class="str">'c'</span><span class="fn">]</span>`;
+      btnCut.disabled = false;
+      animating = false;
+    });
+  });
+}
+
+function computeTargets() {
+  // a(0) , b(2) c(3 index in CHARS) -> group above the 3 output boxes
+  // output box centers:
+  const bx = [2.6, 5.0, 7.4];
+  // map each cube to a target: a->box0, first ,->fade, b->box1, second ,->fade, c->box2
+  const targetOf = [0, 0, 1, 2, 2];
+  return cubes.map((c, i) => {
+    const boxX = bx[targetOf[i]];
+    return new THREE.Vector3(boxX + (i === 0 || i === 4 ? 0 : 0.35), BELT_Y + 0.6, (i % 2 ? 0.3 : -0.3));
+  });
+}
+
+function doReset() {
+  if (animating) return;
+  buildCubes();
+  outGroup.clear(); outBoxes.length = 0;
+  codeEl.innerHTML = `<span class="str">"a,b,c"</span>.<span class="fn">split</span>(<span class="str">","</span>)`;
+  FlowPanel.reset();
+  outputEl.innerHTML = `<span class="cm">—</span>`;
+  setStatus('Press "Cut" to push the box into the knife');
+  btnCut.disabled = false;
+}
+
+btnCut.addEventListener('click', doSplit);
+btnReset.addEventListener('click', doReset);
+
+// the scene is fully built by now, so frame it for real
+frameScene(true);
+
+// idle bob for cubes
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  runTweens(now);
+  const t = clock.getElapsedTime();
+  if (!animating) {
+    cubes.forEach((c, i) => { c.mesh.position.y = c.home.y + Math.sin(t * 1.4 + i * 0.6) * 0.05; });
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+loop();
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

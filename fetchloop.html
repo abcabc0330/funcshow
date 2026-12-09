@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Fetch &amp; Process (for … in)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--blue:#4cc9f0;--red:#e24b4a;--purple:#c792ea;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:390px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .row{display:flex;gap:8px}
+  .row button{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+  .row button:hover{background:#2a3550;border-color:var(--accent)}
+  .row button:disabled{opacity:.4;cursor:not-allowed}
+  .card{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .stepbox{display:flex;align-items:center;gap:10px;font-family:"SF Mono",monospace;font-size:14px}
+  .chip{padding:3px 9px;border-radius:6px;font-weight:700;font-size:12px}
+  .chip.fetch{background:rgba(76,201,240,.18);color:var(--blue)}
+  .chip.proc{background:rgba(245,158,11,.18);color:var(--accent)}
+  .chip.push{background:rgba(34,197,94,.18);color:var(--green)}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.85;white-space:pre-wrap}
+  .kw{color:#c792ea}.num{color:#f78c6c}.var{color:#e8edf6}.fn{color:#82aaff}.cm{color:#5c6b82}.str{color:#c3e88d}
+  .status{min-height:52px;font-size:13px;color:var(--muted);line-height:1.55}
+  .hl{color:var(--accent);font-weight:700}
+  .pipeline{display:flex;flex-direction:column;gap:6px;font-family:"SF Mono",monospace;font-size:12.5px}
+  .pipeline div{display:flex;justify-content:space-between;padding:5px 9px;border-radius:6px;
+    background:#0b1018;border:1px solid var(--border);opacity:.35;transition:all .25s}
+  .pipeline div.on{opacity:1;border-color:var(--accent);background:rgba(245,158,11,.08)}
+  .pipeline .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .pipeline .v{font-weight:700}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:780px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:50vh}#stage{min-height:50vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🤖 Fetch &amp; Process</h1>
+      <p class="sub"><code>for x in items</code> is a robot arm: <b>fetch one → process it → drop it in the bin</b>, then repeat. It never jumps ahead — one item at a time, until the tray is empty.</p>
+    </div>
+
+    <div class="card">
+      <div class="label" style="margin-bottom:7px">Loop right now</div>
+      <div class="stepbox">
+        <span class="chip fetch" id="cFetch">fetch</span>
+        <span id="stepTxt" style="color:var(--muted)">idle</span>
+        <span class="chip proc" id="cProc" style="opacity:.3">process</span>
+        <span class="chip push" id="cPush" style="opacity:.3">keep</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="btnGo">Run the loop</button>
+      <button id="btnReset">Reset</button>
+    </div>
+
+    <div class="status" id="status">The tray holds 4 fruits. Press Run — the arm takes one at a time.</div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">What the loop produced</div>
+      <div class="pipeline" id="pipe">
+        <div data-k="fetched"><span class="k">fetched</span><span class="v" id="vFetch">—</span></div>
+        <div data-k="processed"><span class="k">processed</span><span class="v" id="vProc">—</span></div>
+        <div data-k="result"><span class="k">run result</span><span class="v" id="vResult">—</span></div>
+        <div data-k="ret"><span class="k">return value</span><span class="v" id="vRet">—</span></div>
+      </div>
+    </div>
+
+    <div class="flow" data-origin="items = 4 fruits" data-func="for x in items" data-code="out.append(x.upper())"></div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">Python code</div>
+      <div class="codebox" id="code"><span class="var">out</span> = []<br><span class="kw">for</span> <span class="var">x</span> <span class="kw">in</span> <span class="var">items</span>:<br>&nbsp;&nbsp;<span class="var">out</span>.<span class="fn">append</span>(<span class="var">x</span>.<span class="fn">upper</span>())</div>
+    </div>
+
+    <p class="sub">💡 <b>Run result</b> = everything that happened while the loop ran (the bin's contents). <b>Return value</b> = what the loop hands back when it's done. A bare <code>for</code> loop hands back <b>None</b> — the list itself is the result.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="flowpanel.js"></script>
+<script src="sig.js" data-sig="for-in" data-vars="x in items"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.getElementById('stage');
+const statusEl=document.getElementById('status');
+const btnGo=document.getElementById('btnGo'), btnReset=document.getElementById('btnReset');
+const stepTxt=document.getElementById('stepTxt');
+const cFetch=document.getElementById('cFetch'),cProc=document.getElementById('cProc'),cPush=document.getElementById('cPush');
+const vFetch=document.getElementById('vFetch'),vProc=document.getElementById('vProc');
+const vResult=document.getElementById('vResult'),vRet=document.getElementById('vRet');
+const pipe=document.getElementById('pipe');
+let running=false;
+
+const ITEMS=['apple','banana','cherry','date'];
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,30,55);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,120);
+camera.position.set(0,11,24);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2.2,0);controls.enableDamping=true;
+controls.minDistance=10;controls.maxDistance=34;controls.maxPolarAngle=Math.PI/2.05;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.25));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(7,14,10);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+function makeLabel(text,color,size){
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const x=c.getContext('2d');x.font='bold 64px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,68);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  const s=size||1.5;sp.scale.set(s,s*0.5,1);return sp;
+}
+
+// ---- input tray (left) ----
+const TRAY_X=-6.4, BIN_X=6.4, Y=1.0;
+const tray=new THREE.Group();scene.add(tray);
+const trayBase=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.35,4.4),
+  new THREE.MeshStandardMaterial({color:0x2b3446,roughness:.8}));
+trayBase.position.set(TRAY_X,Y,0);tray.add(trayBase);
+const trayLbl=makeLabel('items','#93a0b8',1.4);trayLbl.position.set(TRAY_X,Y+1.9,0);tray.add(trayLbl);
+
+// ---- output bin (right) ----
+const bin=new THREE.Group();scene.add(bin);
+const binBody=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.2,3.2),
+  new THREE.MeshStandardMaterial({color:0x233047,roughness:.7,metalness:.2,transparent:true,opacity:.85}));
+binBody.position.set(BIN_X,Y+0.5,0);bin.add(binBody);
+const binLbl=makeLabel('out = []','#22c55e',1.6);binLbl.position.set(BIN_X,Y+1.8,0);bin.add(binLbl);
+
+// ---- the LOOP RING ----
+// A `for` loop is a circle: you go round once per item and come back to the
+// start. The arm on its own just swings to a target, which reads as "reach",
+// not as "loop". This ring makes the repetition physical: one full turn of the
+// ring per item, with a tick that lights up as each item is used.
+const LOOP_R = 2.7;
+const ringGroup = new THREE.Group();
+ringGroup.position.set(0, 0.06, 0);
+scene.add(ringGroup);
+
+const ringMat = new THREE.MeshBasicMaterial({
+  color: 0x7dd8f5, transparent: true, opacity: 0.85, side: THREE.DoubleSide
+});
+const ringGeo = new THREE.RingGeometry(LOOP_R - 0.09, LOOP_R + 0.09, 96);
+const loopRing = new THREE.Mesh(ringGeo, ringMat);
+loopRing.rotation.x = -Math.PI / 2;
+ringGroup.add(loopRing);
+
+// a thicker "progress" arc that fills as the loop runs
+const arcMat = new THREE.MeshBasicMaterial({
+  color: 0x22c55e, transparent: true, opacity: 0.85, side: THREE.DoubleSide
+});
+const arcGeo = new THREE.RingGeometry(LOOP_R - 0.14, LOOP_R + 0.14, 64, 1, 0, 0.001);
+const progressArc = new THREE.Mesh(arcGeo, arcMat);
+progressArc.rotation.x = -Math.PI / 2;
+progressArc.position.y = 0.01;
+ringGroup.add(progressArc);
+
+// one notch per item: lights up when that item has been processed
+const notches = [];
+function buildNotches(n) {
+  notches.forEach(x => ringGroup.remove(x.mesh));
+  notches.length = 0;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.30, 0.90),
+      new THREE.MeshStandardMaterial({
+        color: 0xc7d6ec, emissive: 0x6d84a8, emissiveIntensity: 1.0, roughness: 0.3
+      })
+    );
+    // sit the notch just OUTSIDE the ring so the centre column never hides it
+    const rr = LOOP_R + 0.30;
+    mesh.position.set(Math.cos(a) * rr, 0.12, Math.sin(a) * rr);
+    mesh.rotation.y = -a;
+    ringGroup.add(mesh);
+    notches.push({ mesh, angle: a, lit: false });
+  }
+}
+
+function lightNotch(i) {
+  const n = notches[i];
+  if (!n || n.lit) return;
+  n.lit = true;
+  n.mesh.material.color.setHex(0x4ade80);
+  n.mesh.material.emissive.setHex(0x22c55e);
+  n.mesh.material.emissiveIntensity = 1.6;
+  // a little pop so the eye catches it
+  const t0 = performance.now();
+  (function bump(now){
+    const p = Math.min(1, (now - t0) / 380);
+    const k = 1 + Math.sin(p * Math.PI) * 0.6;
+    n.mesh.scale.setScalar(k);
+    if (p < 1) requestAnimationFrame(bump); else n.mesh.scale.setScalar(1);
+  })(performance.now());
+}
+
+function resetRing() {
+  notches.forEach(n => {
+    n.lit = false;
+    n.mesh.material.color.setHex(0xc7d6ec);
+    n.mesh.material.emissive.setHex(0x6d84a8);
+    n.mesh.material.emissiveIntensity = 1.0;
+    n.mesh.scale.setScalar(1);
+  });
+  progressArc.geometry.dispose();
+  progressArc.geometry = new THREE.RingGeometry(LOOP_R - 0.14, LOOP_R + 0.14, 64, 1, 0, 0.001);
+}
+
+function setProgress(frac) {
+  // redraw the arc from 0 to frac of a full circle
+  progressArc.geometry.dispose();
+  const span = Math.max(0.001, frac * Math.PI * 2);
+  progressArc.geometry = new THREE.RingGeometry(LOOP_R - 0.14, LOOP_R + 0.14, 64, 1, Math.PI/2, span);
+}
+
+// ---- the robot arm ----
+const arm=new THREE.Group();scene.add(arm);
+const baseMat=new THREE.MeshStandardMaterial({color:0x3a4763,metalness:.5,roughness:.4});
+const column=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.42,3.2,20),baseMat);
+column.position.y=1.6;arm.add(column);
+const hub=new THREE.Group();hub.position.y=3.3;arm.add(hub);
+const shoulder=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.5),baseMat);hub.add(shoulder);
+// the boom pivots around the column (rotation.y) and telescopes (scale.x)
+const swing=new THREE.Group();hub.add(swing);
+const BOOM_LEN=6.0;
+const boom=new THREE.Mesh(new THREE.BoxGeometry(BOOM_LEN,0.3,0.3),
+  new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.4,roughness:.4}));
+boom.position.x=BOOM_LEN/2;swing.add(boom);
+// gripper sits at the boom tip and always points DOWN
+const grip=new THREE.Group();grip.position.x=BOOM_LEN;swing.add(grip);
+const gripBody=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.46,0.46),baseMat);grip.add(gripBody);
+const clawMat=new THREE.MeshStandardMaterial({color:0x9aa7bd,metalness:.6,roughness:.35});
+const clawA=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.62,0.26),clawMat);clawA.position.set(0,-0.52,0.24);grip.add(clawA);
+const clawB=clawA.clone();clawB.position.z=-0.24;grip.add(clawB);
+// aim the boom at a world x/z point
+function aimAt(x,z){
+  swing.rotation.y=-Math.atan2(z-0,x-0);
+  const d=Math.min(BOOM_LEN,Math.hypot(x,z));
+  swing.scale.x=d/BOOM_LEN;
+}
+
+// a marker that rides the loop ring, showing where in the cycle we are
+let ringMarker = null;
+arm.position.set(0,0,0);
+
+// ---- the fruit items ----
+const FRUIT_COLORS={apple:0xe24b4a,banana:0xf2c94c,cherry:0xd6336c,date:0xa0522d};
+let fruits=[];
+function buildFruits(){
+  fruits.forEach(f=>{tray.remove(f.mesh);});
+  fruits=[];
+  ITEMS.forEach((name,i)=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.62,24,18),
+      new THREE.MeshStandardMaterial({color:FRUIT_COLORS[name],roughness:.45,emissive:FRUIT_COLORS[name],emissiveIntensity:.06}));
+    m.position.set(TRAY_X-1.2+(i%2)*2.4, Y+0.75, -1.2+Math.floor(i/2)*2.4);
+    m.add(makeLabel(name,'#ffffff',1.15));
+    tray.add(m);
+    fruits.push({name,mesh:m,home:m.position.clone(),done:false});
+  });
+  // rebuild the loop ring for the current item count
+  buildNotches(ITEMS.length);
+  resetRing();
+  ringGroup.rotation.y = 0;
+}
+buildFruits();
+
+// ---- the bin's contents (what the loop produced) ----
+let binItems=[];
+function clearBin(){
+  binItems.forEach(m=>bin.remove(m));binItems=[];
+}
+function addToBin(name,i){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.42,20,16),
+    new THREE.MeshStandardMaterial({color:0x22c55e,roughness:.35,emissive:0x0f4a24,emissiveIntensity:.4}));
+  m.position.set(BIN_X-0.85+(i%2)*1.7, Y+0.6+Math.floor(i/2)*0.62, 0);
+  m.add(makeLabel(name.toUpperCase(),'#ffffff',1.0));
+  bin.add(m);binItems.push(m);
+  binLbl.material.map.dispose();
+  binLbl.material.map=makeLabel(`out = [${binItems.length}]`,'#22c55e',1.7).material.map;
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EASE=t=>t*t*(3-2*t);
+function moveTo(obj,from,to,dur){
+  return new Promise(res=>{
+    const t0=performance.now();
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      obj.position.lerpVectors(from,to,e);
+      if(p<1)requestAnimationFrame(st);else res();
+    })(performance.now());
+  });
+}
+function setChips(fetch,proc,push){
+  cFetch.style.opacity=fetch?1:.3;
+  cProc.style.opacity=proc?1:.3;
+  cPush.style.opacity=push?1:.3;
+}
+function pipeOn(key){
+  pipe.querySelectorAll('div').forEach(d=>d.classList.toggle('on',d.dataset.k===key));
+}
+function resetPipe(){
+  pipe.querySelectorAll('div').forEach(d=>d.classList.remove('on'));
+  vFetch.textContent='—';vProc.textContent='—';vResult.textContent='—';vRet.textContent='—';
+  stepTxt.textContent='idle';setChips(false,false,false);
+}
+
+// smoothly aim the boom at a world x/z point (rotate + telescope)
+//
+// The arm always swings CLOCKWISE. Taking the shortest way round looked
+// natural in isolation but meant the arm went one way to the tray and the
+// other way back, so the machine never read as a single repeating motion.
+// Now every move winds the same direction, like the carousel and the wheel.
+function aimTo(x,z,dur){
+  return new Promise(res=>{
+    const fromY=swing.rotation.y, fromS=swing.scale.x;
+    const toY=-Math.atan2(z,x);
+    const toS=Math.min(1,Math.hypot(x,z)/BOOM_LEN);
+    // clockwise only: rotation.y decreases. Normalise the delta into
+    // (-2PI, 0] so the arm never unwinds the way it came.
+    let dY=toY-fromY;
+    while(dY>0) dY-=2*Math.PI;
+    while(dY<=-2*Math.PI) dY+=2*Math.PI;
+    const t0=performance.now();
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      swing.rotation.y=fromY+dY*e;
+      swing.scale.x=fromS+(toS-fromS)*e;
+      if(p<1)requestAnimationFrame(st);else res();
+    })(performance.now());
+  });
+}
+
+async function run(){
+  SFX.tick();
+  if(running)return;running=true;btnGo.disabled=true;
+  buildFruits();clearBin();
+  binLbl.material.map.dispose();
+  binLbl.material.map=makeLabel('out = []','#22c55e',1.7).material.map;
+  resetPipe();FlowPanel.reset();
+  statusEl.textContent='The loop starts. One item at a time — no skipping.';
+  await sleep(650);
+
+  for(let i=0;i<fruits.length;i++){
+    SFX.tick();      // one tick per loop turn: you can hear the count
+    const f=fruits[i];
+
+    // THE LOOP TURN: the ring spins a full circle back to the start, and the
+    // progress arc advances one notch. This is the part that makes the
+    // repetition visible instead of just implied.
+    const turnStart = performance.now();
+    const ringFrom = ringGroup.rotation.y;
+    await new Promise(res => {
+      (function spin(now){
+        const p = Math.min(1, (now - turnStart) / 900);
+        const e = 1 - Math.pow(1 - p, 3);
+        // Clockwise, matching the carousel and the ferris wheel.
+        ringGroup.rotation.y = ringFrom - e * Math.PI * 2;
+        if (p < 1) requestAnimationFrame(spin); else res();
+      })(performance.now());
+    });
+    setProgress((i + 1) / fruits.length);
+    lightNotch(i);
+    // 1. FETCH
+    pipeOn('fetched');setChips(true,false,false);
+    vFetch.textContent=f.name;stepTxt.textContent='fetch '+f.name;
+    statusEl.innerHTML=`<b>1 · fetch</b> — the arm reaches into the tray and grabs <span class="hl">"${f.name}"</span>. <code>x = "${f.name}"</code>`;
+    await aimTo(f.home.x, f.home.z, 620);
+    // lower onto the fruit
+    await new Promise(res=>{const t0=performance.now();
+      (function st(now){const p=Math.min(1,(now-t0)/520);
+        hub.position.y=3.3-2.0*EASE(p);if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+    f.mesh.visible=false;
+    // carry it: the fruit rides the gripper
+    const carried=new THREE.Mesh(f.mesh.geometry,f.mesh.material.clone());
+    carried.position.set(0,-1.15,0);
+    carried.scale.setScalar(0.95);
+    grip.add(carried);
+    // 2. PROCESS
+    pipeOn('processed');setChips(false,true,false);
+    vProc.textContent=f.name.toUpperCase();stepTxt.textContent='x.upper()';
+    statusEl.innerHTML=`<b>2 · process</b> — the arm runs <code>x.upper()</code> on it. <span class="hl">"${f.name}"</span> → <span class="hl">"${f.name.toUpperCase()}"</span>. The original never changed.`;
+    await new Promise(res=>{const t0=performance.now();
+      (function st(now){const p=Math.min(1,(now-t0)/560);
+        hub.position.y=1.3+2.0*EASE(p);if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+    await aimTo(BIN_X, 0, 700);
+    await new Promise(res=>{const t0=performance.now();
+      (function st(now){const p=Math.min(1,(now-t0)/500);
+        hub.position.y=3.3-1.3*EASE(p);if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+    grip.remove(carried);
+    // 3. KEEP
+    pipeOn('result');setChips(false,false,true);
+    addToBin(f.name,i);
+    vResult.textContent='['+fruits.slice(0,i+1).map(x=>x.name.toUpperCase()).join(', ')+']';
+    stepTxt.textContent='append → out';
+    statusEl.innerHTML=`<b>3 · keep</b> — <code>out.append("${f.name.toUpperCase()}")</code>. The bin now holds ${i+1}. Back to the top of the loop.`;
+    await new Promise(res=>{const t0=performance.now();
+      (function st(now){const p=Math.min(1,(now-t0)/520);
+        hub.position.y=2.0+1.3*EASE(p);if(p<1)requestAnimationFrame(st);else res();})(performance.now());});
+    await sleep(380);
+  }
+
+  setChips(false,false,false);stepTxt.textContent='loop ended';
+  pipeOn('ret');
+  vRet.textContent='None';
+  statusEl.innerHTML=`Tray empty → the loop stops. <b>Run result</b>: <code>out</code> holds 4 uppercase fruits. <b>Return value</b>: <code>None</code> — a plain <code>for</code> loop hands nothing back; the list it built <i>is</i> the result.`;
+  SFX.chime();
+  FlowPanel.result("out = ['APPLE', 'BANANA', 'CHERRY', 'DATE']");
+  btnGo.disabled=false;running=false;
+}
+
+btnGo.addEventListener('click',run);
+btnReset.addEventListener('click',()=>{
+  if(running)return;
+  buildFruits();clearBin();resetPipe();
+  binLbl.material.map.dispose();
+  binLbl.material.map=makeLabel('out = []','#22c55e',1.7).material.map;
+  hub.position.y=3.3;arm.position.set(0,0,0);
+  statusEl.textContent='The tray holds 4 fruits. Press Run — the arm takes one at a time.';
+  FlowPanel.reset();
+});
+
+(function loop(now){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})(performance.now());
+</script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Type × Method Matrix</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;
+    --blue:#4cc9f0;--red:#e24b4a;--purple:#9b6bd6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);padding:26px 20px 60px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:100%}
+  h1{font-size:26px;margin:0 0 6px;font-weight:800}
+  h1 .fun{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px;line-height:1.6;max-width:760px}
+  .sub b{color:var(--text)}
+
+  /* ---- toolbar ---- */
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .bar input{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:8px 12px;color:var(--text);font-size:13px;width:220px;outline:none}
+  .bar input:focus{border-color:var(--accent)}
+  .bar button{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:8px 14px;color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer}
+  .bar button:hover{border-color:var(--accent)}
+  .bar button.on{background:var(--accent);color:#20160a;border-color:var(--accent)}
+  .stat{font-size:12.5px;color:var(--muted);margin-left:auto;font-family:"SF Mono",monospace}
+  .stat b{color:var(--green)}
+
+  /* ---- legend ---- */
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-bottom:12px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  /* ---- grid ---- */
+  .scroll{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--panel);
+    max-height:calc(100vh - 260px)}
+  table{border-collapse:separate;border-spacing:0;font-size:11px}
+  th,td{padding:0}
+  thead th{position:sticky;top:0;z-index:3;background:var(--panel2);border-bottom:1px solid var(--border)}
+  .corner{position:sticky;left:0;top:0;z-index:6;background:var(--panel2);
+    border-right:1px solid var(--border);padding:8px 10px;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:74px;text-align:left}
+  th.mh{writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 3px;
+    font-family:"SF Mono",monospace;font-size:10.5px;font-weight:600;color:var(--muted);
+    border-right:1px solid #232c3d;white-space:nowrap;cursor:pointer}
+  th.mh:hover{color:var(--accent)}
+  th.mh.hit{color:var(--green)}
+  th.mh.hl{background:#2a3550;color:var(--accent)}
+  th.th{position:sticky;left:0;z-index:2;background:var(--panel2);
+    border-right:1px solid var(--border);border-bottom:1px solid #232c3d;
+    padding:6px 10px;font-family:"SF Mono",monospace;font-size:11.5px;font-weight:700;
+    text-align:left;white-space:nowrap;cursor:pointer}
+  th.th:hover{color:var(--accent)}
+  th.th.hl{background:#2a3550;color:var(--accent)}
+
+  td.cell{width:22px;height:20px;border-right:1px solid #1d2534;border-bottom:1px solid #1d2534;
+    text-align:center;cursor:pointer;transition:background .1s}
+  td.cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
+  td.cell.o{background:rgba(34,197,94,.30)}
+  td.cell.o:hover{background:rgba(34,197,94,.55)}
+  td.cell.e{background:rgba(226,75,74,.13)}
+  td.cell.s{background:rgba(155,107,214,.20)}
+  td.cell.a{background:transparent}
+  td.cell.dim{opacity:.12}
+  td.cell.hl{outline:2px solid var(--blue);outline-offset:-2px}
+  td.cell.seen{box-shadow:inset 0 0 0 1.5px rgba(245,158,11,.85)}
+
+  /* ---- detail panel ---- */
+  .detail{position:fixed;right:18px;bottom:18px;width:390px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:12px;padding:14px 16px;
+    box-shadow:0 12px 40px rgba(0,0,0,.55);font-size:12.5px;display:none;z-index:20}
+  .detail.show{display:block}
+  .detail .close{position:absolute;right:10px;top:8px;background:none;border:none;
+    color:var(--muted);font-size:18px;cursor:pointer;line-height:1}
+  .detail .q{font-family:"SF Mono",monospace;font-size:13px;color:var(--accent);
+    margin-bottom:9px;word-break:break-all;padding-right:22px}
+  .detail .verdict{font-weight:700;margin-bottom:7px}
+  .detail .verdict.ok{color:var(--green)}
+  .detail .verdict.err{color:var(--red)}
+  .detail .val{font-family:"SF Mono",monospace;background:#0b1018;border:1px solid var(--border);
+    border-radius:6px;padding:8px 10px;color:var(--text);word-break:break-all;margin-bottom:9px;
+    max-height:110px;overflow:auto}
+  .detail .why{color:var(--muted);line-height:1.6}
+  .detail .why b{color:var(--text)}
+
+  footer{color:var(--muted);font-size:11.5px;margin-top:16px;text-align:center}
+</style>
+<script type="module">
+// sfx.js sets window.SFX; this classic-script page reads it inside its
+// event handlers, which only fire after the module has loaded.
+import './sfx.js';
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="fun">func</span>show · The Type × Method Matrix</h1>
+  <p class="sub">Every Python type, every method. <b>819 cells, all tested for real.</b> Green = it works. Red = this type doesn't have that method. Purple = right method, wrong kind of value. Click any cell to see what actually happened.</p>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="filter methods…" />
+    <button id="btnHit" class="on">Only methods that work somewhere</button>
+    <button id="btnReset">Clear my marks</button>
+    <span class="stat">filled <b id="sFilled">0</b> / <span id="sTotal">0</span></span>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:rgba(34,197,94,.55)"></i> works — returns a value</span>
+    <span><i class="dot" style="background:rgba(226,75,74,.30)"></i> AttributeError — this type has no such method</span>
+    <span><i class="dot" style="background:rgba(155,107,214,.40)"></i> TypeError / other — wrong kind of value</span>
+    <span><i class="dot" style="background:#2a3550"></i> not tried yet</span>
+  </div>
+
+  <div class="scroll">
+    <table id="grid"><thead></thead><tbody></tbody></table>
+  </div>
+
+  <footer>Click a type name or a method name to highlight its row / column.</footer>
+</div>
+
+<div class="detail" id="detail">
+  <button class="close" id="dClose">×</button>
+  <div class="q" id="dQ"></div>
+  <div class="verdict" id="dV"></div>
+  <div class="val" id="dVal"></div>
+  <div class="why" id="dWhy"></div>
+</div>
+
+<script src="matrixdata.js"></script>
+<script>
+const T = MX.T, M = MX.N, C = MX.C;
+const SAVE_KEY = 'funcshow-matrix';
+
+// --- fill state (what the kid has tried) ---
+let tried = {};
+try { tried = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch(e){ tried = {}; }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(tried)); }catch(e){} }
+
+const cellData = (t,m) => {
+  const raw = C[t+'|'+m];
+  if (!raw) return { kind:'a', val:'' };           // no such attribute
+  const i = raw.indexOf('|');
+  if (i < 0) return { kind:raw, val:'' };
+  return { kind: raw.slice(0,i), val: raw.slice(i+1) };
+};
+
+// Four of these are attributes, not methods: 42 .real works, 42 .real() does not.
+const PROPS = new Set(['denominator','imag','numerator','real']);
+const callOf = (t,m) => PROPS.has(m) ? `${t}.${m}` : `${t}.${m}()`;
+
+// which methods work on at least one type
+const methodWorks = {};
+M.forEach(m => { methodWorks[m] = T.some(t => cellData(t,m).kind === 'o'); });
+
+let onlyHit = true, query = '';
+
+// ---------- build ----------
+const thead = document.querySelector('#grid thead');
+const tbody = document.querySelector('#grid tbody');
+
+function buildHead(){
+  const tr = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.className = 'corner';
+  corner.textContent = 'type \\ method';
+  tr.appendChild(corner);
+  M.forEach(m => {
+    const th = document.createElement('th');
+    th.className = 'mh' + (methodWorks[m] ? ' hit' : '');
+    th.textContent = m;
+    th.dataset.m = m;
+    th.title = m;
+    th.onclick = () => { if(window.SFX) window.SFX.tick(); highlightCol(m); };
+    tr.appendChild(th);
+  });
+  thead.innerHTML = '';
+  thead.appendChild(tr);
+}
+
+function buildBody(){
+  tbody.innerHTML = '';
+  T.forEach(t => {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.className = 'th';
+    th.textContent = t;
+    th.dataset.t = t;
+    th.onclick = () => { if(window.SFX) window.SFX.tick(); highlightRow(t); };
+    tr.appendChild(th);
+    M.forEach(m => {
+      const td = document.createElement('td');
+      td.className = 'cell';
+      td.dataset.t = t; td.dataset.m = m;
+      const d = cellData(t,m);
+      const key = t+'|'+m;
+      // the real result is always visible; "seen" only adds a marker
+      td.classList.add(d.kind);
+      if (tried[key]) td.classList.add('seen');
+      td.title = callOf(t,m);
+      td.onclick = () => openCell(t, m, td);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- filtering ----------
+function applyFilter(){
+  const q = query.trim().toLowerCase();
+  document.querySelectorAll('th.mh').forEach(th => {
+    const m = th.dataset.m;
+    const ok = (!onlyHit || methodWorks[m]) && (!q || m.includes(q));
+    th.style.display = ok ? '' : 'none';
+  });
+  document.querySelectorAll('td.cell').forEach(td => {
+    const m = td.dataset.m;
+    const ok = (!onlyHit || methodWorks[m]) && (!q || m.includes(q));
+    td.style.display = ok ? '' : 'none';
+  });
+}
+
+// ---------- highlight ----------
+function clearHl(){
+  document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
+}
+function highlightRow(t){
+  clearHl();
+  document.querySelectorAll(`td.cell[data-t="${t}"]`).forEach(e => e.classList.add('hl'));
+  document.querySelector(`th.th[data-t="${t}"]`).classList.add('hl');
+}
+function highlightCol(m){
+  clearHl();
+  document.querySelectorAll(`td.cell[data-m="${m}"]`).forEach(e => e.classList.add('hl'));
+  const th = document.querySelector(`th.mh[data-m="${m}"]`);
+  if (th) th.classList.add('hl');
+}
+
+// ---------- detail ----------
+const detail = document.getElementById('detail');
+const dQ = document.getElementById('dQ'), dV = document.getElementById('dV');
+const dVal = document.getElementById('dVal'), dWhy = document.getElementById('dWhy');
+
+const EXPLAIN = {
+  a: (t,m) => `A <b>${t}</b> has no <code>${m}()</code>. That method belongs to a different type. This is what Python calls an <b>AttributeError</b> — the type simply doesn't carry that tool.`,
+  o: (t,m) => `<b>${t}</b> does have <code>${m}()</code>, and it returned the value above. The original object is unchanged — <code>${m}()</code> hands you something new.`,
+  t: (t,m) => `<b>${t}</b> has a method called <code>${m}()</code>, but it won't accept this kind of value. That's a <b>TypeError</b> — right tool, wrong material.`,
+  s: (t,m) => `This line doesn't even parse. A <b>${t}</b> written like <code>42.</code> looks like a decimal point to Python, so the parser breaks before it ever reaches <code>${m}</code>. That's a <b>SyntaxError</b>.`,
+  e: (t,m) => `<b>${t}</b> does have <code>${m}()</code>, but it raised an error on this particular value. See the message above.`
+};
+
+function openCell(t, m, td){
+  const d = cellData(t,m);
+  const key = t+'|'+m;
+  tried[key] = true; save();
+  td.classList.add('seen');
+  updateStat();
+
+  dQ.textContent = callOf(t,m);
+  const isOk = d.kind === 'o';
+  if (window.SFX) (isOk ? window.SFX.pop : window.SFX.buzz).call(window.SFX);
+  dV.textContent = isOk ? '✓ works' : (d.kind === 'a' ? '✗ AttributeError' : '✗ ' + (d.kind === 't' ? 'TypeError' : d.kind === 's' ? 'SyntaxError' : 'error'));
+  dV.className = 'verdict ' + (isOk ? 'ok' : 'err');
+  dVal.textContent = d.val || (d.kind === 'a' ? `'${t}' object has no attribute '${m}'` : '—');
+  dWhy.innerHTML = (EXPLAIN[d.kind] || EXPLAIN.e)(t, m);
+  detail.classList.add('show');
+}
+document.getElementById('dClose').onclick = () => detail.classList.remove('show');
+
+// ---------- stats ----------
+function updateStat(){
+  let f = 0, tot = 0;
+  T.forEach(t => M.forEach(m => {
+    if (onlyHit && !methodWorks[m]) return;
+    if (query && !m.includes(query.trim().toLowerCase())) return;
+    tot++;
+    if (tried[t+'|'+m]) f++;
+  }));
+  document.getElementById('sFilled').textContent = f;
+  document.getElementById('sTotal').textContent = tot;
+}
+
+// ---------- toolbar ----------
+document.getElementById('q').oninput = e => { query = e.target.value; applyFilter(); updateStat(); };
+document.getElementById('btnHit').onclick = e => {
+  onlyHit = !onlyHit;
+  e.target.classList.toggle('on', onlyHit);
+  e.target.textContent = onlyHit ? 'Only methods that work somewhere' : 'Showing all 91 methods';
+  applyFilter(); updateStat();
+};
+document.getElementById('btnReset').onclick = () => {
+  tried = {}; save();
+  document.querySelectorAll('td.cell.seen').forEach(td => td.classList.remove('seen'));
+  updateStat();
+};
+
+// ---------- init ----------
+buildHead(); buildBody(); applyFilter(); updateStat();
+</script>
+</body>
+</html>

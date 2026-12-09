@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Quest Engine</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;--gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0;display:flex;align-items:center;justify-content:center}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:380px;background:var(--panel);border-left:1px solid var(--border);
+    padding:18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:12.5px;line-height:1.55;margin:0}
+  .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;background:var(--panel2);border:1px solid var(--border)}
+  .pill.gold{color:var(--gold)}
+  .npcbox{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .npcname{font-size:13px;font-weight:700;color:var(--accent)}
+  .npcsay{font-size:13px;line-height:1.55;margin-top:6px}
+  .valchip{font-family:"SF Mono",monospace;background:#0b1018;border:1px solid var(--border);
+    border-radius:6px;padding:2px 7px;font-size:12px;display:inline-block;margin-top:6px}
+  .valchip.good{color:var(--green);border-color:var(--green)}
+  .valchip.bad{color:var(--red);border-color:var(--red)}
+  .bag{display:flex;flex-wrap:wrap;gap:6px}
+  .method{font-family:"SF Mono",monospace;font-size:12.5px;padding:7px 12px;border-radius:7px;
+    border:1px solid var(--border);background:var(--panel2);color:var(--text);cursor:pointer;transition:all .15s}
+  .method:hover:not(:disabled){border-color:var(--accent);background:#2a3550}
+  .method.chosen{border-color:var(--accent);background:rgba(245,158,11,.25);color:var(--gold)}
+  .method:disabled{opacity:.35;cursor:not-allowed}
+  .method.new{animation:popin .5s ease}
+  @keyframes popin{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}
+  /* ---- badge wall: all 125 real capabilities, every one clickable ---- */
+  .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
+  /* EVERY badge is clickable — locked ones still show their real code + result.
+     They just look quieter: dimmed icon, muted name. But cursor is a pointer and
+     they lift on hover, so a kid can tell they're tappable, not dead. */
+  .bd{position:relative;border-radius:8px;border:1px solid var(--border);background:#131a28;
+    padding:7px 4px 5px;text-align:center;cursor:pointer;transition:all .18s;overflow:hidden}
+  .bd:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .bd .ico{font-size:16px;line-height:1.15;display:block}
+  .bd .nm{font-family:"SF Mono",monospace;font-size:8.5px;color:#8494ad;display:block;
+    margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+  .bd.locked .ico{filter:grayscale(.65) opacity(.62)}
+  .bd.locked .nm{color:#7f8fa8}
+  .bd.on{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.10)}
+  .bd.on .ico{filter:none}
+  .bd.on .nm{color:var(--green);font-weight:700}
+  .bd.here{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .bd.here .ico{filter:grayscale(.5) opacity(.72)}
+  .bd.pickable{cursor:pointer}
+  .bd.pickable:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .bd.chosen{border-color:var(--accent);background:rgba(245,158,11,.22);box-shadow:0 0 0 2px rgba(245,158,11,.45)}
+  .bd.chosen .ico{filter:none}
+  .bd.chosen .nm{color:var(--gold);font-weight:700}
+  .bd.pop{animation:bdpop .6s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes bdpop{0%{transform:scale(.4) rotate(-12deg)}100%{transform:scale(1) rotate(0)}}
+  .wfilter{display:flex;gap:4px;margin-bottom:7px}
+  .wfilter .wf{width:auto;flex:1 1 0;min-width:0;padding:5px 3px;font-size:10px;font-weight:600;
+    border-radius:6px;background:var(--panel2);color:var(--muted);border:1px solid var(--border);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wfilter .wf:hover{filter:none;color:var(--text)}
+  .wfilter .wf.on{background:rgba(245,158,11,.2);color:var(--gold);border-color:var(--accent)}
+  .wfilter .wf span{opacity:.65;font-family:"SF Mono",monospace;margin-left:3px}
+  .resultbox{display:none;margin-top:6px;background:rgba(34,197,94,.10);border:1px solid rgba(34,197,94,.4);
+    border-radius:7px;padding:8px 10px;font-family:"SF Mono",monospace;font-size:12px;
+    color:#86efac;word-break:break-all;line-height:1.5}
+  .resultbox.show{display:block;animation:rfade .35s ease}
+  @keyframes rfade{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:none}}
+  .detail{font-size:10.5px;color:var(--muted);margin-top:5px;font-family:"SF Mono",monospace}
+  .bd .nm{font-size:8px}
+  .wallhdr{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+  .wallcnt{font-family:"SF Mono",monospace;font-size:11px;color:var(--green);font-weight:700}
+  .wallcnt span{color:var(--muted);font-weight:400}
+  .combo{font-family:"SF Mono",monospace;font-size:12px;font-weight:700;color:#5c6b82}
+  .combo.lit{color:#ff8c42}
+  .combo.flash{animation:cflash .5s ease}
+  @keyframes cflash{0%{transform:scale(1.35);color:#ffd166}100%{transform:scale(1)}}
+  button{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:11px;
+    font-family:"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.7;white-space:pre-wrap;min-height:60px}
+  .status{min-height:38px;font-size:13px;line-height:1.5}
+  .status.ok{color:var(--green)}.status.bad{color:var(--red)}
+  .progress{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  .progress > div{height:100%;background:var(--gold);width:0;transition:width .4s}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:50vh}#stage{min-height:50vh}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+      <h1>🗺️ Quest Engine</h1>
+      <p class="sub">Pick the right method for the NPC's task. Wrong one? The machine smokes — just try again, no penalty.</p>
+    </div>
+
+    <div class="row">
+      <span class="pill gold" id="progressPill">Quest 1</span>
+      <span class="pill" id="comboPill"><span class="combo" id="comboNum">🔥 0</span></span>
+      <span class="pill" id="chapterPill">Rabbit Hole</span>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+
+    <div class="npcbox">
+      <div class="npcname" id="npcName">—</div>
+      <div class="npcsay" id="npcSay">Loading quests…</div>
+      <span class="valchip" id="inputChip">—</span>
+    </div>
+
+    <div>
+      <div class="wallhdr">
+        <div class="label">Badge wall — what you can do</div>
+        <div class="wallcnt"><b id="wallHave">0</b><span id="wallTotal"> / 125</span></div>
+      </div>
+      <div class="wfilter" id="wfilter">
+        <button data-f="all" class="wf on">All <span id="wallShown">125</span></button>
+        <button data-f="builtin" class="wf">Tools</button>
+        <button data-f="method" class="wf">Methods</button>
+        <button data-f="have" class="wf">Mine</button>
+      </div>
+      <div class="wall" id="wall"></div>
+      <div class="label" style="margin-top:7px;font-size:10px;opacity:.75">dim = not earned yet — but every badge is clickable. Tap any to read its real code and result.</div>
+    </div>
+
+
+    <button id="btnRun" disabled>Choose a method first</button>
+
+    <div class="status" id="status"></div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">Python</div>
+      <div class="codebox" id="code"><span style="color:#5c6b82"># click any badge to see its code</span></div>
+      <div class="resultbox" id="result"></div>
+      <div class="detail" id="detail"></div>
+    </div>
+
+    <a id="bossLink" href="boss.html" style="display:block;text-align:center;padding:10px;border-radius:8px;background:rgba(245,158,11,.14);color:#fbbf24;text-decoration:none;font-weight:700;font-size:13px;border:1px solid rgba(245,158,11,.4)">🔧 Fix a jammed machine</a>
+    <div class="row">
+      <button class="ghost" id="btnPrev" style="flex:1">← Previous</button>
+      <button class="ghost" id="btnReset" style="flex:1">Reset progress</button>
+    </div>
+
+    <p class="sub">💡 One quest = one data flow = one function call. Clear 155 → you've run 155 little programs.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="capsdata.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+let DATA=null, quests=[], chapters=[];
+let idx=0, combo=0, bestCombo=0, unlocked=new Set(), chosen=null, busy=false;
+
+// ---------- persistence ----------
+function loadProgress(){
+  try{ const s=JSON.parse(localStorage.getItem('funcplay-quest')||'{}');
+    idx=s.idx||0; combo=s.combo||0; bestCombo=s.bestCombo||0; unlocked=new Set(s.unlocked||['split','join']);
+  }catch(e){ unlocked=new Set(['split','join']); }
+}
+function saveProgress(){ localStorage.setItem('funcplay-quest',JSON.stringify({idx,combo,bestCombo,unlocked:[...unlocked]})); }
+
+// ---------- scene ----------
+const stage=document.getElementById('stage');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,26,48);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,100);
+camera.position.set(0,7,13);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2,0);controls.enableDamping=true;
+controls.minDistance=7;controls.maxDistance=28;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,2,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(6,12,9);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// a pedestal + the glowing value ball
+const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.9,0.5,28),new THREE.MeshStandardMaterial({color:0x2a3346,roughness:.7}));
+pedestal.position.y=0.25;scene.add(pedestal);
+const ballMat=new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb020,emissiveIntensity:1.3,roughness:.25});
+const ball=new THREE.Mesh(new THREE.SphereGeometry(0.85,28,22),ballMat);ball.position.y=2.2;scene.add(ball);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.07,8,32),new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb020,emissiveIntensity:1}));
+ring.rotation.x=Math.PI/2;ball.add(ring);
+function makeSprite(text,color){
+  const c=document.createElement('canvas');c.width=512;c.height=96;
+  const x=c.getContext('2d');x.font='bold 40px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(4.2,0.8,1);return sp;
+}
+const ballLabel=makeSprite('','#ffd166');ballLabel.position.y=1.3;ball.add(ballLabel);
+function setBallText(t){ ballLabel.material.map.dispose(); ballLabel.material.map=makeSprite(t,'#ffd166').material.map; }
+
+// smoke particles for failure
+const smokeGroup=new THREE.Group();scene.add(smokeGroup);
+const smokeMats=[];
+for(let i=0;i<10;i++){
+  const s=new THREE.Mesh(new THREE.SphereGeometry(0.2+Math.random()*0.2,10,8),
+    new THREE.MeshStandardMaterial({color:0x888888,transparent:true,opacity:0}));
+  s.position.set((Math.random()-.5)*1.5,2+Math.random(),(Math.random()-.5)*1.5);
+  smokeGroup.add(s);smokeMats.push(s);
+}
+function puffSmoke(){
+  smokeMats.forEach((s,i)=>{
+    s.material.opacity=0.7; s.position.y=2+Math.random()*0.5;
+    const t0=performance.now(),dur=900;
+    (function st(now){const p=Math.min(1,(now-t0)/dur);
+      s.position.y+=0.02; s.material.opacity=0.7*(1-p);
+      if(p<1)requestAnimationFrame(st);})(performance.now());
+  });
+}
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+const els={npc:$('npcName'),say:$('npcSay'),input:$('inputChip'),bag:$('bag'),
+  run:$('btnRun'),status:$('status'),code:$('code'),prog:$('progressPill'),combo:$('comboNum'),
+  wall:$('wall'),wallHave:$('wallHave'),wallTotal:$('wallTotal'),wallShown:$('wallShown'),
+  result:$('result'),detail:$('detail'),
+  chap:$('chapterPill'),bar:$('progressBar')};
+
+function renderQuest(newReward){
+  if(!quests.length)return;
+  const q=quests[idx];
+  const ch=chapters.find(c=>c.id===q.chapter);
+  els.npc.textContent=q.npc;
+  els.say.textContent=`"${q.say}"`;
+  els.input.textContent=`input: ${q.input}`;
+  els.input.className='valchip';
+  els.prog.textContent=`Quest ${idx+1} / ${quests.length}`;
+  renderCombo();
+  els.chap.textContent=ch?ch.name:'—';
+  els.bar.style.width=((idx+1)/quests.length*100)+'%';
+  setBallText(q.input.length>16?q.input.slice(0,14)+'…':q.input);
+  els.code.innerHTML='<span style="color:#5c6b82"># pick a method to see its code</span>';
+  els.status.textContent='Choose a method from your bag, then run.';
+  els.status.className='status';
+  chosen=null;renderWall(newReward);
+  els.run.disabled=true;els.run.textContent='Choose a method first';
+}
+// ---------- badge wall: all 125 real capabilities, each with real code ----------
+let BADGES=[];        // [{n,c,e,v,t,i}] — filled from capsdata.js
+let CAPMAP={};        // name -> capability record
+let wallFilter='all'; // all | builtin | method | have
+
+function renderCombo(){
+  const n=els.combo;
+  n.textContent='🔥 '+combo;
+  n.classList.toggle('lit', combo>0);
+}
+
+function renderWall(newBadge){
+  if(!BADGES.length)return;
+  els.wall.innerHTML='';
+  const here=quests[idx] && quests[idx].method;
+  let list = BADGES.filter(b=>{
+    if(wallFilter==='builtin') return b.c==='builtin';
+    if(wallFilter==='method')  return b.c==='method';
+    if(wallFilter==='have')    return unlocked.has(b.n) || b.n===here;
+    return true;
+  });
+  // put what the player already owns at the top, so progress is visible immediately
+  list = list.slice().sort((a,b)=>{
+    const ra=(a.n===here?0:unlocked.has(a.n)?1:2), rb=(b.n===here?0:unlocked.has(b.n)?1:2);
+    return ra-rb;
+  });
+  list.forEach(b=>{
+    const m=b.n;
+    const d=document.createElement('div');
+    const has=unlocked.has(m);
+    const isTaught=(m===here);
+    const usable=has||isTaught;
+    // every badge is clickable (locked ones show their code too) — only the look differs
+    d.className='bd'+(has?' on':'')+(isTaught?' here':'')+(usable?' pickable':' locked');
+    d.title=has?`${m} — unlocked`:(isTaught?`${m} — taught right now`:`${m} — click to preview`);
+    d.innerHTML=`<span class="ico">${b.i}</span><span class="nm">${m}</span>`;
+    if(m===newBadge)d.classList.add('pop');
+    if(m===chosen)d.classList.add('chosen');
+    d.addEventListener('click',()=>{
+      // every badge shows REAL code + REAL result, learned or not
+      els.code.textContent = b.e;
+      els.result.textContent = b.v;
+      els.result.classList.add('show');
+      els.detail.innerHTML = m + ' · ' + (b.c==='builtin'?'built-in function':'method on '+b.t)
+        + ' · ' + (has?'unlocked':'not learned yet')
+        + ' · <a href="workshop.html?f=' + encodeURIComponent(m) + '" style="color:var(--accent)">watch the 3D machine</a>'
+        + ' · <a href="machine.html?f=' + encodeURIComponent(m) + '" style="color:var(--muted)">run it yourself</a>';
+      if(usable){
+        chosen=m;
+        els.run.disabled=false;
+        els.run.textContent=`Run .${m}()`;
+        if(quests[idx].method!==m){
+          els.status.className='status';
+          els.status.textContent='That one works — but this quest needs a different tool.';
+        }
+      }
+      renderWall();
+    });
+    els.wall.appendChild(d);
+  });
+  els.wallHave.textContent=unlocked.size;
+  els.wallTotal.textContent=' / '+BADGES.length;
+  if(els.wallShown)els.wallShown.textContent=list.length;
+}
+
+
+function run(){
+  if(busy||!chosen)return;busy=true;els.run.disabled=true;
+  const q=quests[idx];
+  if(chosen===q.method){
+    // SUCCESS
+    els.status.className='status ok';
+    els.status.textContent=`Correct! .${q.method}() → ${q.expected}`;
+    els.input.className='valchip good';
+    setBallText(q.expected.length>16?q.expected.slice(0,14)+'…':q.expected);
+    els.code.textContent=q.code;
+    SFX.chime();
+    const t0=performance.now();
+    (function flash(now){const p=Math.min(1,(now-t0)/600);
+      ballMat.emissiveIntensity=1.3+Math.sin(p*Math.PI)*1.5;
+      if(p<1)requestAnimationFrame(flash);})(performance.now());
+    // combo = instant feedback (resets on a miss). Badges = permanent progress.
+    combo++; if(combo>bestCombo)bestCombo=combo;
+    let reward=null;
+    // every cleared quest unlocks the capability it just taught
+    if(!unlocked.has(q.method)){ unlocked.add(q.method); reward=q.method; }
+    if(q.reward && !['VICTORY','mastery'].includes(q.reward) && !unlocked.has(q.reward)){
+      unlocked.add(q.reward); if(!reward)reward=q.reward;
+    }
+    idx++;
+    // detect chapter clear -> unlock boss on the map
+    const cleared=quests[idx-1], next=quests[idx];
+    if(next && next.chapter!==cleared.chapter){
+      localStorage.setItem('funcplay-bossChapter',String(cleared.chapter));
+    }
+    if(idx>=quests.length){ idx=quests.length-1; saveProgress();
+      els.status.textContent=`🏆 ALL ${quests.length} QUESTS CLEARED! You are a funcshow master.`;
+      busy=false;return; }
+    saveProgress();
+    setTimeout(()=>{busy=false;renderQuest(reward);},1100);
+  }else{
+    // FAILURE — no penalty, no lost badges. Only the combo resets.
+    combo=0; renderCombo();
+    els.status.className='status bad';
+    els.status.textContent=`The machine smokes — .${chosen}() doesn't fit this task. Try another method! (Badges are safe, combo reset.)`;
+    els.input.className='valchip bad';
+    puffSmoke();
+    SFX.buzz();
+    ballMat.color.setHex(0xef4444);
+    setTimeout(()=>{ballMat.color.setHex(0xffd166);busy=false;els.run.disabled=false;
+      els.status.className='status';els.status.textContent='Try again — pick a different method.';},900);
+  }
+}
+
+els.run.addEventListener('click',run);
+$('btnPrev').addEventListener('click',()=>{
+  if(busy||idx<=0)return;idx--;saveProgress();renderQuest();
+});
+$('btnReset').addEventListener('click',()=>{
+  if(busy)return;idx=0;combo=0;bestCombo=0;unlocked=new Set(['split','join']);saveProgress();renderQuest();
+});
+
+// wall filters
+document.getElementById('wfilter').addEventListener('click',e=>{
+  const b=e.target.closest('.wf'); if(!b)return;
+  wallFilter=b.dataset.f;
+  document.querySelectorAll('.wf').forEach(x=>x.classList.toggle('on',x===b));
+  renderWall();
+});
+
+// ---------- boot ----------
+fetch('./quests.json').then(r=>r.json()).then(d=>{
+  DATA=d;quests=d.quests;chapters=d.chapters;
+  BADGES=(window.CAPS&&window.CAPS.caps)||[];      // all 125 real capabilities
+  BADGES.forEach(b=>CAPMAP[b.n]=b);
+  loadProgress();
+  if(idx>=quests.length)idx=quests.length-1;
+  const jump=localStorage.getItem('funcplay-jump');
+  if(jump){ const first=quests.findIndex(q=>q.chapter===+jump);
+    if(first>=0)idx=first; localStorage.removeItem('funcplay-jump'); saveProgress(); }
+  renderQuest();
+}).catch(e=>{
+  els.say.textContent='Could not load quests.json — open this page from the local server.';
+  console.error(e);
+});
+
+(function loop(now){requestAnimationFrame(loop);
+  ball.rotation.y=now/1400;
+  controls.update();renderer.render(scene,camera);
+})(performance.now());
+</script>
+</body>
+</html>

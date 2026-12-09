@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='5' y='14' width='22' height='5' rx='2' fill='%23f59e0b'/><rect x='9' y='8' width='6' height='6' rx='1' fill='%234cc9f0'/><rect x='18' y='8' width='6' height='6' rx='1' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Assembly Line</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;
+    --blue:#4cc9f0;--red:#ef4444;--gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+
+  #side{width:392px;flex:0 0 392px;background:var(--panel);border-left:1px solid var(--border);
+    padding:16px 18px 26px;display:flex;flex-direction:column;gap:9px;overflow-y:auto}
+  a.back{color:var(--muted);font-size:12px;text-decoration:none}
+  a.back:hover{color:var(--accent)}
+  h1{font-size:17px;margin:0;font-weight:800;letter-spacing:-.01em}
+  h1 .fun{color:var(--accent)}
+  .sub{color:var(--muted);font-size:12.5px;line-height:1.55;margin:0}
+  .label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+    margin-top:6px;display:flex;align-items:center;gap:6px}
+  .label .hint{text-transform:none;letter-spacing:0;color:#5f6d85;font-size:10.5px}
+
+  .lvlrow{display:flex;flex-wrap:wrap;gap:5px}
+  .lv{flex:0 0 auto;min-width:34px;background:var(--panel2);border:1px solid var(--border);
+    border-radius:7px;padding:6px 8px;color:var(--muted);font-size:12px;font-weight:700;
+    cursor:pointer;font-family:inherit;transition:.15s}
+  .lv.done{border-color:#1e5a34;color:#7ee2a8}
+  .lv.done.on{background:var(--green);border-color:var(--green);color:#04170c}
+  .lv:hover{border-color:var(--accent);color:var(--text)}
+  .lv.on{background:var(--accent);border-color:var(--accent);color:#20160a}
+
+  .crate{background:#0b1018;border:1px solid var(--border);border-radius:8px;
+    padding:9px 11px;font-family:"SF Mono",Menlo,monospace;font-size:13.5px;
+    color:var(--blue);word-break:break-all;line-height:1.45}
+  .crate.target{color:var(--green);border-color:#1e4630}
+
+  .slots{display:flex;gap:5px;flex-wrap:wrap}
+  .slot{flex:1 1 0;min-width:56px;background:#0b1018;border:1px dashed var(--border);
+    border-radius:9px;padding:8px 4px;cursor:pointer;font-family:inherit;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s}
+  .slot:hover{border-color:var(--accent)}
+  .slot.filled{border-style:solid;border-color:var(--accent);background:#1c1a12;color:var(--text)}
+  .slot .num{font-size:9.5px;letter-spacing:.1em;color:var(--muted)}
+  .slot.filled .num{color:var(--accent)}
+  .slot .mname{font-size:11px;font-weight:800;white-space:normal;text-align:center;
+    line-height:1.2;word-break:break-word}
+
+  .inv{display:flex;flex-direction:column;gap:6px}
+  .card{display:grid;grid-template-columns:24px 1fr auto;grid-template-rows:auto auto;
+    gap:1px 8px;text-align:left;background:var(--panel2);border:1px solid var(--border);
+    border-radius:9px;padding:8px 10px;cursor:pointer;font-family:inherit;color:var(--text);
+    transition:.15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .card .ic{grid-row:1/3;font-size:17px;align-self:center}
+  .card .nm{font-size:12.5px;font-weight:800}
+  .card .py{grid-column:3;grid-row:1;justify-self:end;align-self:center;
+    font-family:"SF Mono",Menlo,monospace;font-size:10px;font-weight:700;
+    color:#7fd4f0;background:rgba(76,201,240,.10);border:1px solid rgba(76,201,240,.22);
+    border-radius:5px;padding:1px 5px;white-space:nowrap}
+  .card .ds{grid-column:2/4;font-size:10.5px;color:var(--muted);line-height:1.4}
+  .card.borrowed{border-color:#1e4630;background:#0d1a14}
+  .card.borrowed .nm{color:#7ee2a8}
+
+  .btns{display:flex;gap:7px;margin-top:6px}
+  .btns button{flex:1;border-radius:8px;padding:10px;font-size:12.5px;font-weight:800;
+    cursor:pointer;font-family:inherit;transition:.15s;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text)}
+  .btns button:hover{border-color:var(--accent)}
+  .btns button.primary{background:var(--accent);border-color:var(--accent);color:#20160a}
+  .btns button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+
+  .trace{display:flex;flex-direction:column;gap:4px;font-family:"SF Mono",Menlo,monospace;
+    font-size:11.5px;min-height:20px;max-height:190px;overflow-y:auto;
+    scrollbar-width:thin}
+  .trace .t{background:#0b1018;border-left:2px solid var(--green);border-radius:4px;
+    padding:5px 8px;color:var(--muted);line-height:1.45;word-break:break-word}
+  .trace .t b{color:var(--green);font-weight:700}
+  .trace .t.err{border-left-color:var(--red);color:#f3a2a2}
+  .trace .t.err b{color:var(--red)}
+  .trace .t .v{color:var(--text)}
+
+  .banner{display:none;border-radius:9px;padding:10px 12px;font-size:12.5px;
+    font-weight:700;line-height:1.5}
+  .banner.show{display:block}
+  .banner.good{background:#0f2a1a;border:1px solid #1e5a34;color:#7ee2a8}
+  .banner.bad{background:#2a1113;border:1px solid #5a2024;color:#f3a2a2}
+  .banner.warn{background:#241d0e;border:1px solid #57451a;color:var(--gold)}
+
+  .pyline{display:none;background:#0b1018;border:1px solid #1e4630;border-left:3px solid var(--green);
+    border-radius:8px;padding:9px 11px;font-family:"SF Mono",Menlo,monospace;font-size:12px;
+    color:#c3e88d;line-height:1.5;word-break:break-all}
+  .pyline.show{display:block}
+  .pyline .cap{display:block;color:#5f8a6d;font-size:9.5px;letter-spacing:.09em;
+    text-transform:uppercase;margin-bottom:4px}
+
+  .next{display:none;background:var(--green);border:1px solid var(--green);color:#04170c;
+    border-radius:8px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;
+    font-family:inherit;margin-top:2px}
+  .next.show{display:block}
+  .next:hover{filter:brightness(1.08)}
+
+  #hint{position:absolute;left:14px;bottom:12px;font-size:11px;color:#5f6d85;
+    font-family:"SF Mono",monospace;pointer-events:none}
+  @media(max-width:520px){
+    .lv{min-width:30px;padding:6px 6px;font-size:11.5px}
+    .slot .mname{font-size:10.5px}
+    .slot .num{font-size:8.5px}
+  }
+  @media(max-width:820px){
+    #app{flex-direction:column}
+    #stage{flex:1 1 54%;min-height:300px}
+    #side{width:auto;flex:0 0 auto;border-left:none;border-top:1px solid var(--border)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+
+  <div id="side">
+    <a class="back" href="playground.html">← Playground</a>
+    <h1><span class="fun">func</span>show · Assembly Line</h1>
+    <p class="sub" id="say"></p>
+
+    <div class="label">Level</div>
+    <div class="lvlrow" id="lvlrow"></div>
+
+    <div class="label">Goes in</div>
+    <div class="crate" id="inVal"></div>
+
+    <div class="label">Must come out</div>
+    <div class="crate target" id="targetVal"></div>
+
+    <div class="label">Your line <span class="hint" id="slotHint"></span></div>
+    <div class="slots" id="slots"></div>
+
+    <div class="label">Machines you own</div>
+    <div class="inv" id="inv"></div>
+
+    <div class="btns">
+      <button id="run" class="primary">▶ Run the line</button>
+      <button id="reset">Reset</button>
+    </div>
+
+    <div class="label">Trace</div>
+    <div class="trace" id="trace"></div>
+    <div class="pyline" id="pyline"></div>
+    <div class="banner" id="banner"></div>
+    <button class="next" id="next">Next level →</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as Core from './machinecore.js';
+
+// ---------------------------------------------------------------- levels
+// A level is pure data: what goes in, what must come out, how many slots,
+// which machines you own. No art, no scripting. This is the whole point.
+// Loaded from levels.json, which gen-levels.py writes. Every level in there
+// has been checked against level-audit.py: 1-8% of orderings work, and there
+// are always more machines on the shelf than slots to fill.
+let LEVELS = [];
+
+// ---------------------------------------------------------------- machines
+// fn() follows real Python behaviour, so a wrong order gives a wrong answer
+// that a child can actually see — not a made-up "no".
+const MACHINES = {
+  strip: {
+    name: 'Scraper', icon: '🧽', arch: 'strip', py: ".strip('*')",
+    desc: 'Scrapes the * wrapper off the ends. Text only.',
+    fn(v) {
+      if (typeof v !== 'string') return { ok: false, error: `A scraper can only grab text — it got a ${typeName(v)}.` };
+      return { ok: true, value: v.replace(/^\*+/, '').replace(/\*+$/, '') };
+    }
+  },
+  split: {
+    name: 'Knife', icon: '🔪', arch: 'split', py: ".split(',')",
+    desc: 'Cuts text at every comma. One block becomes many.',
+    fn(v) {
+      if (typeof v !== 'string') return { ok: false, error: `A knife can only cut text — it got a ${typeName(v)}.` };
+      return { ok: true, value: v.split(',') };
+    }
+  },
+  upper: {
+    name: 'Lever ↑', icon: '🔠', arch: 'case', py: ".upper()",
+    desc: 'Pulls every letter up to upper case. Text only.',
+    fn(v) {
+      if (typeof v !== 'string') return { ok: false, error: `The lever can only lift text — it got a ${typeName(v)}.` };
+      return { ok: true, value: v.toUpperCase() };
+    }
+  },
+  lower: {
+    name: 'Lever ↓', icon: '🔡', arch: 'case', py: ".lower()",
+    desc: 'Pulls every letter down to lower case. Text only.',
+    fn(v) {
+      if (typeof v !== 'string') return { ok: false, error: `The lever can only push text — it got a ${typeName(v)}.` };
+      return { ok: true, value: v.toLowerCase() };
+    }
+  },
+  rev: {
+    name: 'Turntable', icon: '🔄', arch: 'rev', py: "[::-1]",
+    desc: 'Flips the whole row around. Works on text and lists.',
+    fn(v) {
+      if (typeof v === 'string') return { ok: true, value: v.split('').reverse().join('') };
+      if (Array.isArray(v)) return { ok: true, value: v.slice().reverse() };
+      return { ok: false, error: `The turntable needs a row of things — it got a ${typeName(v)}.` };
+    }
+  },
+  title: {
+    name: 'Lever ⤴', icon: '🔤', arch: 'case', py: ".title()",
+    desc: 'Lifts the first letter of every word. Text only.',
+    fn(v) {
+      if (typeof v !== 'string') return { ok: false, error: `The lever can only lift text — it got a ${typeName(v)}.` };
+      return { ok: true, value: v.replace(/\b[a-z]/g, c => c.toUpperCase()) };
+    }
+  },
+  sort: {
+    name: 'Sorting rail', icon: '📊', arch: 'sort', py: "sorted()",
+    desc: 'Lines the pieces up smallest to largest.',
+    fn(v) {
+      if (typeof v !== 'string' && !Array.isArray(v)) {
+        return { ok: false, error: `The rail needs a row of things — it got a ${typeName(v)}.` };
+      }
+      return { ok: true, value: Array.from(v).slice().sort() };
+    }
+  },
+  first: {
+    name: 'Front grip', icon: '👆', arch: 'first', py: "[0]",
+    desc: 'Takes the first piece and drops the rest.',
+    fn(v) {
+      const a = Array.from(v);
+      if (!a.length) return { ok: false, error: 'There was nothing to grab.' };
+      return { ok: true, value: a[0] };
+    }
+  },
+  last: {
+    name: 'Back grip', icon: '👇', arch: 'last', py: "[-1]",
+    desc: 'Takes the last piece and drops the rest.',
+    fn(v) {
+      const a = Array.from(v);
+      if (!a.length) return { ok: false, error: 'There was nothing to grab.' };
+      return { ok: true, value: a[a.length - 1] };
+    }
+  },
+  drop1: {
+    name: 'Ejector', icon: '⏏️', arch: 'drop1', py: "[1:]",
+    desc: 'Fires the first piece off the belt. What is left stays a list.',
+    fn(v) {
+      const a = Array.from(v);
+      if (a.length < 2) return { ok: false, error: 'The row is too short to drop anything.' };
+      return { ok: true, value: a.slice(1) };
+    }
+  },
+  len: {
+    name: 'Tape measure', icon: '📏', arch: 'len', py: "len()",
+    desc: 'Measures the row and gives you a number.',
+    fn(v) {
+      const a = Array.from(v);
+      if (!a.length) return { ok: false, error: 'There was nothing to measure.' };
+      return { ok: true, value: a.length };
+    }
+  },
+  count: {
+    name: 'Comma counter', icon: '🔢', arch: 'count', py: ".count(',')",
+    desc: 'Counts the commas in a piece of text. Text only.',
+    fn(v) {
+      if (typeof v !== 'string') return { ok: false, error: `The counter only reads text — it got a ${typeName(v)}.` };
+      return { ok: true, value: (v.match(/,/g) || []).length };
+    }
+  },
+  join: {
+    name: 'Glue', icon: '🧴', arch: 'join', py: "'-'.join()",
+    desc: 'Sticks the pieces back together with dashes.',
+    fn(v) {
+      // Python: str.join() takes any iterable — a plain string iterates its chars.
+      const arr = typeof v === 'string' ? v.split('') : v;
+      if (!Array.isArray(arr)) return { ok: false, error: `Glue needs something to stick together — it got a ${typeName(v)}.` };
+      return { ok: true, value: arr.join('-') };
+    }
+  }
+};
+
+function typeName(v) {
+  if (Array.isArray(v)) return 'list';
+  if (typeof v === 'string') return 'string';
+  return typeof v;
+}
+
+// ---------------------------------------------------------------- geometry constants
+const BELT_Y = 0.55;
+const BELT_TOP = BELT_Y + 0.11;
+const BLOCK_Y = BELT_TOP + 0.48;
+const SRC_X = -8.0;
+const BIN_X = 8.9;
+const BLOCK_GAP = 1.38;
+
+function slotPositions(n) {
+  if (n <= 1) return [0];
+  const span = Math.min(4.6, 10.4 / (n - 1));
+  return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * span);
+}
+
+// ---------------------------------------------------------------- three.js boot
+const stageEl = document.getElementById('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x22304a);
+scene.fog = new THREE.Fog(0x22304a, 26, 52);
+
+const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
+const NARROW = innerWidth < 820;
+camera.position.set(0, NARROW ? 11.5 : 10.2, NARROW ? 15.5 : 21.5);
+
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stageEl);
+// mobile-friendly shadow budget: 1024 instead of 2048, one shadow-casting light only
+renderer.shadowMap.enabled = true;
+// Phones pay more for the soft multi-tap blur than it is worth -- use the
+// cheaper single-tap PCF there, keep PCFSoft on desktop.
+renderer.shadowMap.type = ((navigator.maxTouchPoints || 0) > 0 && Math.min(innerWidth, innerHeight) <= 820)
+  ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.94;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 1.2, 0);
+controls.minDistance = 10;
+controls.maxDistance = 42;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.addEventListener('start', () => {
+  controls.userData = controls.userData || {};
+  controls.userData.touched = true;
+});
+
+// ---- shared materials / stage from machinecore (same look as every other page)
+const rig = Core.create(THREE, scene, renderer);
+const MAT = rig.MAT;
+
+// ---- a tiny procedural studio env so metal reads as metal instead of black
+(function buildEnv(){
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0.00, '#e6eefa');
+  grad.addColorStop(0.42, '#93a8c2');
+  grad.addColorStop(0.56, '#5f6d84');
+  grad.addColorStop(1.00, '#151b27');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  const warm = g.createRadialGradient(8, 42, 1, 8, 42, 30);
+  warm.addColorStop(0, 'rgba(255,198,124,.6)');
+  warm.addColorStop(1, 'rgba(255,198,124,0)');
+  g.fillStyle = warm; g.fillRect(0, 0, 64, 64);
+  const cool = g.createRadialGradient(56, 24, 1, 56, 24, 26);
+  cool.addColorStop(0, 'rgba(124,205,255,.5)');
+  cool.addColorStop(1, 'rgba(124,205,255,0)');
+  g.fillStyle = cool; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // PMREM needs a real GL context; skip it in the no-WebGL fallback.
+  if (!renderer.__fallback) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose(); pmrem.dispose();
+  }
+})();
+
+// ---- lights: 1 shadow-caster + hemisphere + rim (cheaper than workshop's 4)
+scene.add(new THREE.HemisphereLight(0x8ea6c4, 0x0d121b, 0.62));
+
+const key = new THREE.DirectionalLight(0xfff2e0, 2.2);
+key.position.set(7.5, 13, 8.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 44;
+key.shadow.camera.left = -14;
+key.shadow.camera.right = 14;
+key.shadow.camera.top = 14;
+key.shadow.camera.bottom = -14;
+key.shadow.bias = -0.0007;
+key.shadow.normalBias = 0.024;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x7ee0ff, 1.35);
+rim.position.set(-7, 8, -11);
+scene.add(rim);
+
+// ---------------------------------------------------------------- the belt
+const beltGrp = new THREE.Group();
+scene.add(beltGrp);
+
+const beltDeck = new THREE.Mesh(
+  new THREE.BoxGeometry(18, 0.22, 2.4),
+  new THREE.MeshStandardMaterial({ color: 0x2a3346, roughness: 0.85, metalness: 0.15 })
+);
+beltDeck.position.set(0, BELT_Y, 0);
+beltDeck.receiveShadow = true;
+beltGrp.add(beltDeck);
+
+for (const z of [-1.24, 1.24]) {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(18, 0.3, 0.12), MAT.steel2);
+  rail.position.set(0, BELT_Y + 0.16, z);
+  rail.castShadow = true;
+  beltGrp.add(rail);
+}
+
+const rollers = [];
+const rollerMat = new THREE.MeshStandardMaterial({ color: 0x4a5570, metalness: 0.5, roughness: 0.45 });
+for (let x = -8.25; x <= 8.25; x += 1.5) {
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.28, 12), rollerMat);
+  r.rotation.x = Math.PI / 2;
+  r.position.set(x, BELT_Y + 0.13, 0);
+  beltGrp.add(r);
+  rollers.push(r);
+}
+
+for (const lx of [-7.6, 7.6]) {
+  for (const lz of [-0.95, 0.95]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, BELT_Y, 0.16), MAT.steel2);
+    leg.position.set(lx, BELT_Y / 2, lz);
+    leg.castShadow = true;
+    beltGrp.add(leg);
+  }
+}
+
+// ---- source crate
+const srcCrate = new THREE.Group();
+{
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.5, 1.7),
+    new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.85, metalness: 0.05 }));
+  box.position.y = 0.75;
+  box.castShadow = true; box.receiveShadow = true;
+  srcCrate.add(box);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 1.85), MAT.steel2);
+  lip.position.y = 1.55;
+  srcCrate.add(lip);
+  srcCrate.position.set(SRC_X, 0, 0);
+  scene.add(srcCrate);
+}
+
+// ---- bin at the end
+const bin = new THREE.Mesh(
+  new THREE.BoxGeometry(1.9, 1.3, 1.9),
+  new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5, transparent: true, opacity: 0.26 })
+);
+bin.position.set(BIN_X, 0.65, 0);
+scene.add(bin);
+{
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.9, 1.3, 1.9)),
+    new THREE.LineBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.55 })
+  );
+  edges.position.copy(bin.position);
+  scene.add(edges);
+}
+
+// ---------------------------------------------------------------- labels
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+  g.closePath();
+}
+
+function labelSprite(text, color) {
+  const font = 'bold 44px "SF Mono", Menlo, monospace';
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = font;
+  const w = Math.max(48, Math.ceil(probe.measureText(text).width) + 26);
+  const h = 64;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(6,10,16,0.8)';
+  roundRect(g, 1, 1, w - 2, h - 2, 13);
+  g.fill();
+  g.fillStyle = color || '#f2f7ff';
+  g.fillText(text, w / 2, h / 2 + 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.renderOrder = 30;
+  const s = 0.6;
+  sp.scale.set(s * w / h, s, 1);
+  return sp;
+}
+
+// ---------------------------------------------------------------- blocks
+const blockHolder = new THREE.Group();
+scene.add(blockHolder);
+let blocks = [];   // [{ g, off }]
+
+function disposeBlocks(list) {
+  for (const b of list) {
+    b.g.traverse(o => {
+      if (o.isSprite) {
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+    blockHolder.remove(b.g);
+  }
+}
+
+// Returns the freshly created blocks (does NOT clear the current ones).
+function spawnBlocks(value, centerX, tint) {
+  const isList = Array.isArray(value);
+  const items = (isList ? value : [value]).map(String);
+  const n = items.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1) / 2) * BLOCK_GAP;
+    const mat = tint || (isList ? MAT.blue : MAT.amber);
+    const g = rig.block(centerX + off, BLOCK_Y, 0, mat, 0.98, 0.98, 0.98);
+    const lab = labelSprite(items[i], isList ? '#d8f4ff' : '#ffe6b8');
+    lab.position.set(0, 1.02, 0);
+    g.add(lab);
+    blockHolder.add(g);
+    out.push({ g, off });
+  }
+  return out;
+}
+
+function tintBlocks(list, mat) {
+  for (const b of list) {
+    const mesh = b.g.children[0];
+    if (mesh && mesh.isMesh) mesh.material = mat;
+  }
+}
+
+async function moveTo(centerX, dur) {
+  if (!blocks.length) return;
+  const starts = blocks.map(b => b.g.position.x);
+  await play(dur || 700, p => {
+    const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    blocks.forEach((b, i) => {
+      b.g.position.x = starts[i] + (centerX + b.off - starts[i]) * e;
+    });
+  });
+}
+
+async function swapBlocks(newValue, centerX, dur) {
+  const old = blocks.slice();
+  await play(dur || 340, p => {
+    const s = Math.max(0.001, 1 - p);
+    old.forEach(b => b.g.scale.setScalar(s));
+  });
+  disposeBlocks(old);
+  blocks = spawnBlocks(newValue, centerX);
+  const nu = blocks.slice();
+  nu.forEach(b => b.g.scale.setScalar(0.001));
+  await play(dur || 340, p => {
+    const s = Math.max(0.001, p);
+    nu.forEach(b => b.g.scale.setScalar(s));
+  });
+  nu.forEach(b => b.g.scale.setScalar(1));
+}
+
+// ---------------------------------------------------------------- stations
+const stations = [];   // [{ x, grp, pad, tool }]
+
+const TOOL_ACCENT = {
+  strip: new THREE.MeshStandardMaterial({ color: 0x2f9dd1, metalness: 0.6, roughness: 0.3, envMapIntensity: 1.0 }),
+  split: new THREE.MeshStandardMaterial({ color: 0xf5a11d, metalness: 0.62, roughness: 0.28, envMapIntensity: 1.15 }),
+  join:  new THREE.MeshStandardMaterial({ color: 0x24b45c, metalness: 0.5, roughness: 0.32, envMapIntensity: 1.0 }),
+  case:  new THREE.MeshStandardMaterial({ color: 0x9b6bd6, metalness: 0.55, roughness: 0.3, envMapIntensity: 1.0 }),
+  rev:   new THREE.MeshStandardMaterial({ color: 0xd6556b, metalness: 0.55, roughness: 0.3, envMapIntensity: 1.0 })
+};
+
+function makeTool(type, key) {
+  // Every machine is a gantry that straddles the belt: two posts, a crossbeam,
+  // and the working part hanging in the middle. Same frame for all of them, so
+  // the eye reads "a station" and only the tool inside changes.
+  const g = new THREE.Group();
+  const accent = TOOL_ACCENT[type] || MAT.steel2;
+
+  // posts stand along the belt (x), so the arch reads from the front camera
+  const postGeo = new THREE.BoxGeometry(0.22, 3.5, 0.22);
+  for (const x of [-1.75, 1.75]) {
+    const post = new THREE.Mesh(postGeo, MAT.steel2);
+    post.position.set(x, 1.75, 0);
+    g.add(post);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 1.9), MAT.dark);
+    foot.position.set(x, 0.07, 0);
+    g.add(foot);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.2, 0.3), accent);
+  beam.position.y = 3.66;
+  g.add(beam);
+  // a glowing tab on the beam so the station is identifiable from far away
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.28, 0.36), accent);
+  tab.position.y = 3.66;
+  g.add(tab);
+  const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.62, 0.26), MAT.steel);
+  hanger.position.y = 3.28;
+  g.add(hanger);
+
+  const head = new THREE.Group();     // everything that actually moves
+  g.add(head);
+
+  if (type === 'strip') {
+    // scraper: two blades slide in from the left and right ends
+    const mk = side => {
+      const t = new THREE.Group();
+      // a flat paddle standing on edge — reads as a scraper from the front
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.55, 1.6), MAT.steel);
+      const edge  = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 1.6), MAT.white);
+      edge.position.y = -0.7;
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.46), MAT.dark);
+      grip.position.y = 1.0;
+      t.add(blade); t.add(edge); t.add(grip);
+      t.position.set(side * 1.62, 2.05, 0);
+      return t;
+    };
+    const L = mk(-1), R = mk(1);
+    head.add(L); head.add(R);
+    g.userData.update = p => {
+      const s = Math.sin(p * Math.PI);
+      L.position.x = -1.62 + s * 0.95;
+      R.position.x = 1.62 - s * 0.95;
+    };
+  } else if (type === 'split') {
+    // knife: a wide cleaver drops straight down onto the row
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.62), MAT.steel);
+    const bevel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.2), MAT.white);
+    bevel.position.set(0, -0.3, 0);
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 0.7), MAT.steel2);
+    spine.position.y = 0.32;
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.7, 0.34), MAT.dark);
+    grip.position.y = 0.74;
+    const rig2 = new THREE.Group();
+    rig2.add(blade); rig2.add(bevel); rig2.add(spine); rig2.add(grip);
+    rig2.position.y = 2.85;
+    head.add(rig2);
+    g.userData.update = p => {
+      const d = p < 0.4 ? p / 0.4 : (p < 0.62 ? 1 : 1 - (p - 0.62) / 0.38);
+      rig2.position.y = 2.85 - d * 1.5;
+    };
+  } else if (type === 'case') {
+    // case lever: a long handle that swings up, dragging the letters with it
+    const pivot = new THREE.Group();
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.0, 0.16), MAT.steel);
+    arm.position.y = 0.9;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), MAT.amber);
+    knob.position.y = 1.9;
+    pivot.add(arm); pivot.add(knob);
+    pivot.position.set(0, 1.85, 0);
+    head.add(pivot);
+    g.userData.update = p => {
+      pivot.rotation.z = -Math.sin(p * Math.PI) * 1.15;
+    };
+  } else if (type === 'rev') {
+    // turntable: a disc that spins the row around
+    const pivot = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.16, 24), MAT.steel);
+    disc.rotation.z = Math.PI / 2;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 16), MAT.amber);
+    hub.rotation.z = Math.PI / 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.1), MAT.steel2);
+    pivot.add(disc); pivot.add(hub); pivot.add(spoke);
+    pivot.position.y = 2.15;
+    head.add(pivot);
+    g.userData.update = p => {
+      pivot.rotation.x = -Math.sin(p * Math.PI) * Math.PI;  // half a turn, clockwise
+    };
+  } else if (type === 'join') {
+    // glue: a bottle dips down and squeezes
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.25, 18), MAT.amber);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.24, 14), MAT.steel2);
+    cap.position.y = 0.72;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 14), MAT.steel);
+    tip.position.y = -0.82;
+    const rig3 = new THREE.Group();
+    rig3.add(bottle); rig3.add(cap); rig3.add(tip);
+    rig3.position.y = 2.9;
+    head.add(rig3);
+    g.userData.update = p => {
+      const d = Math.sin(p * Math.PI);
+      rig3.position.y = 2.9 - d * 0.95;
+      rig3.scale.set(1, 1 - d * 0.1, 1);
+    };
+  }
+
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+function buildStations(n) {
+  // wipe old
+  for (const st of stations) scene.remove(st.grp);
+  stations.length = 0;
+
+  const xs = slotPositions(n);
+  for (let i = 0; i < n; i++) {
+    const grp = new THREE.Group();
+    grp.position.set(xs[i], 0, 0);
+    // with 3-4 stations the frames would collide: shrink them to fit the pitch
+    const pitch = n > 1 ? Math.abs(xs[1] - xs[0]) : 5.2;
+    // the gantry is 3.5 wide (posts at +/-1.75). Leave ~14% of the pitch as a
+    // gap so neighbouring frames never merge into one long bridge.
+    const fit = Math.min(1, (pitch * 0.86) / 3.5);
+    grp.scale.setScalar(Math.max(0.42, fit));
+
+    const pad = new THREE.Mesh(
+      new THREE.RingGeometry(1.46, 1.58, 64),
+      new THREE.MeshBasicMaterial({ color: 0x3a4a63, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = BELT_TOP + 0.20;
+    grp.add(pad);
+
+    // the tag starts as the slot number; syncTools() swaps in the machine name
+    const num = labelSprite(String(i + 1), '#8ea6c4');
+    num.position.set(0, 5.35, -1.9);
+    num.scale.multiplyScalar(0.75);
+    grp.add(num);
+
+    scene.add(grp);
+    stations.push({ x: xs[i], grp, pad, tool: null, num, label: num });
+  }
+}
+
+// ---------------------------------------------------------------- animation queue
+let anim = null;
+function play(dur, onUpdate) {
+  return new Promise(resolve => {
+    anim = { t0: performance.now(), dur, onUpdate, resolve };
+  });
+}
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ---------------------------------------------------------------- progress
+// "Machines are progress": clearing a level permanently puts its new machine
+// in your toolbox, and later levels let you bring it along. Saved locally.
+const SAVE_KEY = 'funcshow.assembly-line.v1';
+
+const progress = {
+  cleared: [],       // level ids
+  owned: [],         // machine keys, in the order they were earned
+  load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!raw) return;
+      if (Array.isArray(raw.cleared)) this.cleared = raw.cleared;
+      if (Array.isArray(raw.owned)) this.owned = raw.owned;
+    } catch (e) { /* corrupted save: start clean, never block the game */ }
+  },
+  save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        cleared: this.cleared, owned: this.owned
+      }));
+    } catch (e) { /* private mode / quota: play on without persistence */ }
+  },
+  has(id) { return this.cleared.indexOf(id) >= 0; },
+  earn(key) {
+    if (!key || this.owned.indexOf(key) >= 0) return false;
+    this.owned.push(key);
+    this.save();
+    return true;
+  },
+  clear(id) {
+    if (this.has(id)) return false;
+    this.cleared.push(id);
+    this.save();
+    return true;
+  }
+};
+progress.load();
+
+// ---------------------------------------------------------------- state
+let levelIndex = 0;
+let level = null;
+let slots = [];
+let inv = [];
+let busy = false;
+
+const els = {
+  say: document.getElementById('say'),
+  lvlrow: document.getElementById('lvlrow'),
+  inVal: document.getElementById('inVal'),
+  targetVal: document.getElementById('targetVal'),
+  slotHint: document.getElementById('slotHint'),
+  slots: document.getElementById('slots'),
+  inv: document.getElementById('inv'),
+  run: document.getElementById('run'),
+  reset: document.getElementById('reset'),
+  trace: document.getElementById('trace'),
+  banner: document.getElementById('banner'),
+  pyline: document.getElementById('pyline'),
+  next: document.getElementById('next')
+};
+
+function repr(v) {
+  if (Array.isArray(v)) return '[' + v.map(x => "'" + x + "'").join(', ') + ']';
+  if (typeof v === 'string') return "'" + v + "'";
+  return String(v);
+}
+function same(a, b) {
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+    return a.every((x, i) => String(x) === String(b[i]));
+  }
+  return String(a) === String(b);
+}
+
+function loadLevel(i) {
+  levelIndex = i;
+  level = LEVELS[i];
+  slots = new Array(level.slots).fill(null);
+  inv = level.inventory.slice();
+  els.say.textContent = level.say;
+  els.inVal.textContent = repr(level.input);
+  els.targetVal.textContent = repr(level.target);
+  els.slotHint.textContent = `— ${level.slots} slots, filled left to right`;
+  els.trace.innerHTML = '';
+  els.banner.className = 'banner';
+  els.banner.textContent = '';
+  els.pyline.className = 'pyline';
+  els.pyline.innerHTML = '';
+  els.next.className = 'next';
+  els.next.textContent = 'Next level →';
+
+  buildStations(level.slots);
+
+  // reset the belt contents
+  disposeBlocks(blocks);
+  blocks = [];
+  blocks = spawnBlocks(level.input, SRC_X);
+  blocks.forEach(b => b.g.scale.setScalar(0.85));
+
+  // level buttons
+  markLevels();
+
+  refresh();
+}
+
+function markLevels() {
+  els.lvlrow.innerHTML = '';
+  LEVELS.forEach((L, k) => {
+    const b = document.createElement('button');
+    const done = progress.has(L.id);
+    b.className = 'lv' + (k === levelIndex ? ' on' : '') + (done ? ' done' : '');
+    b.textContent = done ? '✓' : String(L.id);
+    b.title = L.title + (done ? ' — cleared' : '');
+    b.onclick = () => { if (!busy) { SFX.tick(); loadLevel(k); } };
+    els.lvlrow.appendChild(b);
+  });
+}
+
+function refresh() {
+  // slots
+  els.slots.innerHTML = '';
+  for (let i = 0; i < level.slots; i++) {
+    const key = slots[i];
+    const chip = document.createElement('button');
+    chip.className = 'slot' + (key ? ' filled' : '');
+    chip.innerHTML = `<span class="num">SLOT ${i + 1}</span><span class="mname">${key ? MACHINES[key].name : 'empty'}</span>`;
+    chip.onclick = () => {
+      if (busy || !slots[i]) return;
+      const back = slots[i];
+      slots[i] = null;
+      // only the level's own shelf takes machines back; a borrowed one simply
+      // returns to the toolbox list
+      if (level.inventory.indexOf(back) >= 0) inv.push(back);
+      SFX.tick();
+      refresh();
+    };
+    els.slots.appendChild(chip);
+  }
+
+  // inventory: the level's own shelf, then anything you have already earned
+  // that this level does not hand you. Earned machines are the reward for
+  // earlier levels, so they are always available from here on.
+  els.inv.innerHTML = '';
+  const inSlot = k => slots.indexOf(k) >= 0;
+  const borrowable = progress.owned.filter(k =>
+    MACHINES[k] && inv.indexOf(k) < 0 && !inSlot(k)
+    && level.inventory.indexOf(k) < 0);
+  if (!inv.length && !borrowable.length) {
+    const p = document.createElement('div');
+    p.className = 'sub';
+    p.textContent = 'Tray empty — tap a slot to take a machine back.';
+    els.inv.appendChild(p);
+  }
+  inv.forEach((key, idx) => {
+    const m = MACHINES[key];
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.innerHTML = `<span class="ic">${m.icon}</span><span class="nm">${m.name}</span><span class="py">${m.py}</span><span class="ds">${m.desc}</span>`;
+    card.onclick = () => {
+      if (busy) return;
+      const free = slots.findIndex(s => !s);
+      if (free < 0) { warn('All slots are full — tap a slot to take a machine back.'); SFX.buzz(); return; }
+      slots[free] = key;
+      inv.splice(idx, 1);
+      SFX.tick();
+      refresh();
+    };
+    els.inv.appendChild(card);
+  });
+
+  if (borrowable.length) {
+    const sep = document.createElement('div');
+    sep.className = 'label';
+    sep.style.marginTop = '4px';
+    sep.innerHTML = 'From your toolbox <span class="hint">earned in earlier levels</span>';
+    els.inv.appendChild(sep);
+    borrowable.forEach(key => {
+      const m = MACHINES[key];
+      const card = document.createElement('button');
+      card.className = 'card borrowed';
+      card.innerHTML = `<span class="ic">${m.icon}</span><span class="nm">${m.name}</span><span class="py">${m.py}</span><span class="ds">${m.desc}</span>`;
+      card.onclick = () => {
+        if (busy) return;
+        const free = slots.findIndex(x => !x);
+        if (free < 0) { warn('All slots are full — tap a slot to take a machine back.'); SFX.buzz(); return; }
+        slots[free] = key;      // borrowed: stays out of inv, so it cannot be used twice
+        SFX.tick();
+        refresh();
+      };
+      els.inv.appendChild(card);
+    });
+  }
+
+  syncTools();
+}
+
+function setStationLabel(st, text, color) {
+  // the number tag becomes the machine's name once one is seated
+  if (st.label) { st.grp.remove(st.label); st.label.material.map.dispose(); st.label.material.dispose(); }
+  const sp = labelSprite(text, color);
+  sp.position.set(0, 5.35, -1.9);
+  sp.scale.multiplyScalar(0.75);
+  st.grp.add(sp);
+  st.label = sp;
+}
+
+function syncTools() {
+  stations.forEach((st, i) => {
+    if (st.tool) { st.grp.remove(st.tool); st.tool = null; }
+    const key = slots[i];
+    if (!key) {
+      st.pad.material.visible = true;
+      st.pad.material.color.setHex(0x3a4a63);
+      st.pad.material.opacity = 0.45;
+      setStationLabel(st, String(i + 1), '#8ea6c4');
+      return;
+    }
+    const m = MACHINES[key];
+    setStationLabel(st, m.name, '#ffd18a');
+    const t = makeTool(m.arch, key);
+    if (t.userData.update) t.userData.update(0);
+    st.grp.add(t);
+    st.tool = t;
+    st.pad.material.visible = false;
+  });
+}
+
+function setBusy(b) {
+  busy = b;
+  els.run.disabled = b;
+  els.reset.disabled = b;
+  els.next.disabled = b;
+  els.slots.querySelectorAll('button').forEach(x => x.disabled = b);
+  els.inv.querySelectorAll('button').forEach(x => x.disabled = b);
+}
+
+function trace(i, name, text, isErr) {
+  const d = document.createElement('div');
+  d.className = 't' + (isErr ? ' err' : '');
+  d.innerHTML = `<b>${i + 1} · ${name}</b> → <span class="v">${escapeHtml(text)}</span>`;
+  els.trace.appendChild(d);
+  els.trace.scrollTop = els.trace.scrollHeight;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+}
+function warn(msg) {
+  els.banner.className = 'banner show warn';
+  els.banner.textContent = msg;
+}
+
+// ---------------------------------------------------------------- run
+async function runLine() {
+  if (busy) return;
+  if (slots.some(s => !s)) { warn('Fill every slot before you run the line.'); return; }
+
+  setBusy(true);
+  els.trace.innerHTML = '';
+  els.banner.className = 'banner';
+  els.banner.textContent = '';
+
+  // start fresh at the source
+  disposeBlocks(blocks);
+  blocks = spawnBlocks(level.input, SRC_X);
+  blocks.forEach(b => b.g.scale.setScalar(0.001));
+  await play(320, p => { blocks.forEach(b => b.g.scale.setScalar(Math.max(0.001, p))); });
+  SFX.pop();
+  blocks.forEach(b => b.g.scale.setScalar(1));
+  await wait(160);
+
+  let value = level.input;
+  await moveTo(stations[0].x, 820);
+
+  for (let i = 0; i < stations.length; i++) {
+    if (i > 0) await moveTo(stations[i].x, 720);
+
+    const st = stations[i];
+    const key = slots[i];
+    const m = MACHINES[key];
+
+    if (st.tool && st.tool.userData.update) {
+      SFX.chomp();                         // the machine bites down
+      await play(760, p => st.tool.userData.update(p));
+      st.tool.userData.update(0);          // snap back to its resting pose
+    }
+
+    const res = m.fn(value);
+    if (!res.ok) {
+      trace(i, m.name, '✗ ' + res.error, true);
+      tintBlocks(blocks, MAT.red);
+      els.banner.className = 'banner show bad';
+      els.banner.textContent = 'The line jammed at slot ' + (i + 1) + '. Look at the trace — that is where it went wrong.';
+      SFX.buzz();                          // the line seized up
+      setBusy(false);
+      return;
+    }
+
+    value = res.value;
+    trace(i, m.name, repr(value), false);
+    await swapBlocks(value, st.x, 340);
+    SFX.pop();                             // new blocks come out
+    await wait(110);
+  }
+
+  await moveTo(BIN_X, 820);
+  await wait(180);
+
+  if (same(value, level.target)) {
+    els.banner.className = 'banner show good';
+    els.banner.textContent = `Line cleared! ${repr(level.input)} → ${repr(value)}. That is exactly the target.`;
+    blocks.forEach(b => b.g.position.y = BLOCK_Y + 0.12);
+    SFX.chime();                           // it worked
+    if (level.py) {
+      els.pyline.innerHTML = '<span class="cap">The same line in Python</span>' + escapeHtml(level.py);
+      els.pyline.className = 'pyline show';
+      els.trace.scrollTop = els.trace.scrollHeight;
+    }
+    // progress: clearing this level earns its new machine, for good
+    const firstClear = progress.clear(level.id);
+    const earned = progress.earn(level.introduces);
+    if (earned) {
+      els.banner.textContent += ` New machine unlocked: ${MACHINES[level.introduces].name}.`;
+    }
+    markLevels();
+
+    if (levelIndex < LEVELS.length - 1) {
+      els.next.className = 'next show';
+      els.next.textContent = 'Next level →';
+    } else {
+      els.next.className = 'next show';
+      els.next.textContent = 'Back to level 1';
+    }
+  } else {
+    tintBlocks(blocks, MAT.red);
+    els.banner.className = 'banner show bad';
+    els.banner.textContent = `Came out as ${repr(value)}, but the target is ${repr(level.target)}. Nothing crashed — the order was wrong. Check the trace.`;
+    SFX.buzz();                            // wrong answer, not a crash
+  }
+
+  setBusy(false);
+}
+
+// ---------------------------------------------------------------- wire up
+els.run.onclick = runLine;
+els.reset.onclick = () => { if (!busy) { SFX.tick(); loadLevel(levelIndex); } };
+els.next.onclick = () => {
+  if (busy) return;
+  SFX.tick();
+  loadLevel(levelIndex < LEVELS.length - 1 ? levelIndex + 1 : 0);
+};
+
+function frameCamera() {
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  // on a phone the stage is short and wide: move in and look down a bit less
+  const narrow = w < 820;
+  const d = narrow ? 17.5 : 23.0;
+  const y = narrow ? 9.6 : 10.2;
+  if (!controls.userData) controls.userData = {};
+  if (!controls.userData.touched) {
+    camera.position.set(0, y, d);
+    controls.target.set(0, 1.2, 0);
+  }
+}
+addEventListener('resize', frameCamera);
+
+// ---------------------------------------------------------------- boot
+// levels.json is generated and audited by gen-levels.py — never hand-edit it.
+async function boot() {
+  try {
+    const res = await fetch('./levels.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    LEVELS = data.levels || [];
+    if (!LEVELS.length) throw new Error('levels.json has no levels');
+  } catch (err) {
+    els.say.textContent = 'Could not load levels.json — run this page from the local server.';
+    els.run.disabled = true;
+    console.error(err);
+    return;
+  }
+  loadLevel(0);
+  frameCamera();
+  window.__line.ready = true;
+}
+boot();
+
+(function tick(now) {
+  requestAnimationFrame(tick);
+
+  if (anim) {
+    const p = Math.min(1, (now - anim.t0) / anim.dur);
+    if (anim.onUpdate) anim.onUpdate(p);
+    if (p >= 1) {
+      const done = anim.resolve;
+      anim = null;
+      done();
+    }
+  }
+
+  // rollers spin so the belt reads as "running"
+  // negative so the rollers turn clockwise like every other spinner on the site
+  const spin = -now / 420;
+  for (const r of rollers) r.rotation.y = spin;
+
+  // blocks bob very slightly so they feel alive
+  if (!busy) {
+    for (const b of blocks) b.g.position.y = BLOCK_Y + Math.sin(now / 620 + b.off) * 0.035;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+})(performance.now());
+
+// expose a tiny hook so a headless check can drive the page
+window.__line = {
+  ready: false,
+  levels: () => LEVELS.map(l => ({ id: l.id, chapter: l.chapter, title: l.title,
+                                   slots: l.slots, pool: l.inventory.length,
+                                   ratio: l.ratio })),
+  goto: (i) => { if (!busy) loadLevel(i); },
+  state: () => ({ level: levelIndex, slots: slots.slice(), inv: inv.slice(), busy }),
+  place: (key, slot) => {
+    const i = inv.indexOf(key);
+    if (i < 0) return false;
+    const target = slot === undefined ? slots.findIndex(s => !s) : slot;
+    if (target < 0 || slots[target]) return false;
+    slots[target] = key;
+    inv.splice(i, 1);
+    refresh();
+    return true;
+  },
+  clear: () => loadLevel(levelIndex),
+  run: () => runLine(),
+  traceText: () => els.trace.textContent,
+  banner: () => els.banner.textContent,
+  bannerClass: () => els.banner.className
+};
+</script>
+</body>
+</html>

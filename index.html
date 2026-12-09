@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow — See what code does</title>
+<meta name="description" content="funcshow turns Python into machines you can watch: a knife that splits strings, a carousel that loops, a robot arm that fetches one item at a time. See it move, then read the code." />
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;
+    --blue:#4cc9f0;--pink:#ff8fab;--purple:#9b6bd6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;padding:0 24px 60px}
+  .wrap{max-width:1120px;margin:0 auto}
+
+  /* ---- hero ---- */
+  .hero{text-align:center;padding:64px 0 40px}
+  .hero h1{font-size:46px;margin:0;font-weight:800;letter-spacing:-.02em}
+  .hero h1 .fun{color:var(--accent)}
+  .hero .tag{color:var(--text);font-size:19px;margin:18px 0 0;line-height:1.6;font-weight:500}
+  .hero .sub{color:var(--muted);font-size:14.5px;margin:12px auto 0;max-width:620px;line-height:1.7}
+
+  .cta{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+  .cta a{display:inline-block;padding:13px 26px;border-radius:10px;text-decoration:none;
+    font-size:14.5px;font-weight:700;transition:transform .15s,background .2s,border-color .2s}
+  .cta a.primary{background:var(--accent);color:#20160a}
+  .cta a.primary:hover{transform:translateY(-2px);background:#ffb02e}
+  .cta a.ghost{border:1px solid var(--border);color:var(--text);background:var(--panel)}
+  .cta a.ghost:hover{border-color:var(--accent);background:var(--panel2)}
+
+  /* ---- how it works ---- */
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;
+    margin:44px 0 0;padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:16px}
+  .how .step{display:flex;gap:12px;align-items:flex-start}
+  .how .n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:#20160a;
+    font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .how .t{font-size:13.5px;line-height:1.55;color:var(--muted)}
+  .how .t b{color:var(--text);display:block;margin-bottom:3px;font-size:14px}
+
+  .section{margin-top:46px}
+  .section h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+
+  /* For parents — the only block on the page written to the buyer, not the kid */
+  .parents{margin-top:52px;padding:26px;background:var(--panel);
+    border:1px solid var(--border);border-radius:16px}
+  .parents h2{margin-bottom:6px}
+  .plead{margin:0 0 20px;font-size:13px;color:var(--muted)}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .pcard .phead{font-size:13.5px;font-weight:800;color:var(--text);margin-bottom:6px}
+  .pcard p{margin:0;font-size:12.5px;line-height:1.62;color:var(--muted)}
+  .pcard code{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;
+    color:#7fd4f0;background:rgba(76,201,240,.10);border-radius:4px;padding:1px 4px}
+
+  a.card{display:block;text-decoration:none;color:var(--text);background:var(--panel);
+    border:1px solid var(--border);border-radius:14px;padding:18px;transition:transform .15s,border-color .2s,background .2s}
+  a.card:hover{transform:translateY(-3px);border-color:var(--accent);background:var(--panel2)}
+  .card .icon{font-size:34px;line-height:1}
+  .card .name{font-size:16px;font-weight:700;margin-top:10px}
+  .card .py{font-family:"SF Mono",Menlo,monospace;font-size:12.5px;color:var(--accent);margin-top:4px}
+  .card .desc{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .card.soon{opacity:.45;cursor:default}
+  .card.soon:hover{transform:none;border-color:var(--border);background:var(--panel)}
+  .badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;
+    background:var(--green);color:#03210f;margin-left:8px;vertical-align:middle;
+    text-transform:uppercase;letter-spacing:.04em}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:56px;line-height:1.7}
+
+  @media(max-width:640px){
+    .hero{padding:40px 0 28px}
+    .hero h1{font-size:34px}
+    .hero .tag{font-size:16px}
+    .how{padding:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1><span class="fun">func</span>show</h1>
+    <p class="tag">See what code actually does.</p>
+    <p class="sub">Every piece of Python is a machine you can watch. A knife that splits a string. A carousel that loops. A robot arm that takes one item at a time. Watch it move — then read the code it runs.</p>
+    <div class="cta">
+      <a class="primary" href="playground.html">Open the playground →</a>
+      <a class="ghost" href="chapter-map.html">Start the quest →</a>
+    </div>
+  </header>
+
+  <div class="how">
+    <div class="step"><div class="n">1</div><div class="t"><b>Watch</b>The machine runs on its own. No typing, no syntax errors.</div></div>
+    <div class="step"><div class="n">2</div><div class="t"><b>See the code</b>The Python that drives it lights up beside it, line by line.</div></div>
+    <div class="step"><div class="n">3</div><div class="t"><b>Know the result</b>Origin, function, code, then the result appears — you saw where it came from.</div></div>
+  </div>
+
+  <div class="section">
+    <h2>🎮 All the machines</h2>
+    <div class="grid">
+      <a class="card" href="split.html">
+        <div class="icon">🍬</div>
+        <div class="name">The Splitter</div>
+        <div class="py">"a,b,c".split(",")</div>
+        <div class="desc">A candy knife snips a string apart at the commas.</div>
+      </a>
+      <a class="card" href="while.html">
+        <div class="icon">🎠</div>
+        <div class="name">Carousel</div>
+        <div class="py">while count &gt; 0:</div>
+        <div class="desc">The music plays while the condition is true — watch count drop to 0.</div>
+      </a>
+      <a class="card" href="case.html">
+        <div class="icon">📮</div>
+        <div class="name">Mail Sorter</div>
+        <div class="py">match letter: case …</div>
+        <div class="desc">A letter drops into the one slot that matches its value.</div>
+      </a>
+      <a class="card" href="seesaw.html">
+        <div class="icon">⚖️</div>
+        <div class="name">Seesaw</div>
+        <div class="py">a &gt; b</div>
+        <div class="desc">The heavier ball sinks. Which side wins — True or False?</div>
+      </a>
+      <a class="card" href="chapter-map.html">
+        <div class="icon">🗺️</div>
+        <div class="name">Chapter Map</div>
+        <div class="py">13 regions · 155 quests</div>
+        <div class="desc">A branching map through the odd city. Clear a region to unlock the next.</div>
+      </a>
+      <a class="card" href="quest-engine.html">
+        <div class="icon">⚔️</div>
+        <div class="name">Quest Engine</div>
+        <div class="py">pick a method → run</div>
+        <div class="desc">155 data-flow quests, method bag, XP and drops. Wrong method? Just retry.</div>
+      </a>
+      <a class="card" href="boss.html">
+        <div class="icon">🔧</div>
+        <div class="name">Fix the Machine</div>
+        <div class="py">jammed machine → right tool</div>
+        <div class="desc">A machine is stuck. Read its input, then pick the one tool that clears it.</div>
+      </a>
+      <a class="card" href="quest.html">
+        <div class="icon">🧃</div>
+        <div class="name">Fruit Punch Quest</div>
+        <div class="py">split → upper → join</div>
+        <div class="desc">Carry the glowing value down the yellow brick road. A real quest chain!</div>
+      </a>
+      <a class="card" href="types.html">
+        <div class="icon">🗃️</div>
+        <div class="name">Type Shelf</div>
+        <div class="py">int · str · list · dict …</div>
+        <div class="desc">Seven shapes on a shelf. Solid = immutable, open box = mutable.</div>
+      </a>
+      <a class="card" href="toolbox.html">
+        <div class="icon">🧰</div>
+        <div class="name">The Toolbox</div>
+        <div class="py">36 tools · 9 types · 324 cells</div>
+        <div class="desc">Built-in functions like len and abs are shared tools. Same call every time — the easiest place to start.</div>
+      </a>
+      <a class="card" href="matrix.html">
+        <div class="icon">🧮</div>
+        <div class="name">Type × Method Matrix</div>
+        <div class="py">9 types · 91 methods · 819 cells</div>
+        <div class="desc">Every type against every method, all tested for real. Green works, red means that type has no such tool.</div>
+      </a>
+      <a class="card" href="rail.html">
+        <div class="icon">🔀</div>
+        <div class="name">Rail Switch</div>
+        <div class="py">if n &gt; 5:</div>
+        <div class="desc">A signal light sends the box down the if track or the else track.</div>
+      </a>
+      <a class="card" href="belt.html">
+        <div class="icon">🛤️</div>
+        <div class="name">Conveyor Belt</div>
+        <div class="py">for i in range(n):</div>
+        <div class="desc">A fixed row of boxes gets stamped one by one — then the loop stops.</div>
+      </a>
+      <a class="card" href="forloop.html">
+        <div class="icon">🔁</div>
+        <div class="name">for: 3 ways</div>
+        <div class="py">in items · range(n) · in "cat"</div>
+        <div class="desc">Same belt, three styles — the item, its index, or each character.</div>
+      </a>
+      <a class="card" href="glue.html">
+        <div class="icon">🧴</div>
+        <div class="name">Glue Bottle</div>
+        <div class="py">" ".join(parts)</div>
+        <div class="desc">The opposite of split — glue strings together with a separator block.</div>
+      </a>
+      <a class="card" href="slide.html">
+        <div class="icon">🛝</div>
+        <div class="name">Slide</div>
+        <div class="py">def double(x): return x*2</div>
+        <div class="desc">A number goes in the top, comes out changed at the bottom. That's a function.</div>
+      </a>
+      <a class="card" href="locker.html">
+        <div class="icon">🗄️</div>
+        <div class="name">Lockers</div>
+        <div class="py">locker["key"]</div>
+        <div class="desc">A labeled locker — the key opens exactly one drawer. Wrong key? KeyError.</div>
+      </a>
+      <a class="card" href="ferris.html">
+        <div class="icon">🎡</div>
+        <div class="name">Ferris Wheel</div>
+        <div class="py">for i in range(n):</div>
+        <div class="desc">Numbered cabins 0, 1, 2… come around — range starts at ZERO.</div>
+      </a>
+      <a class="card" href="tape.html">
+        <div class="icon">📏</div>
+        <div class="name">Tape Measure</div>
+        <div class="py">len(word)</div>
+        <div class="desc">Pull the tape across the blocks — len counts every character block.</div>
+      </a>
+      <a class="card" href="swing.html">
+        <div class="icon">🪜</div>
+        <div class="name">Swing Set</div>
+        <div class="py">swings[2]</div>
+        <div class="desc">A numbered row of swings — the index goes straight to the right seat.</div>
+      </a>
+      <a class="card" href="variable.html">
+        <div class="icon">📦</div>
+        <div class="name">Variable Box</div>
+        <div class="py">name = x · value = 5</div>
+        <div class="desc">A box with a name stuck on the front and a value inside. Assigning swaps the value, never the name.</div>
+      </a>
+      <a class="card" href="fetchloop.html">
+        <div class="icon">🤖</div>
+        <div class="name">Fetch &amp; Process</div>
+        <div class="py">for x in items:</div>
+        <div class="desc">A robot arm: fetch one, process it, drop it in the bin. Also shows run result vs return value.</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🧭 Start here if you're new</h2>
+    <div class="grid">
+      <a class="card" href="workshop.html">
+        <div class="icon">🏭</div>
+        <div class="name">The Workshop — 19 machines</div>
+        <div class="py">125 things · all in 3D</div>
+        <div class="desc">A knife, a gate, a claw, a hopper. Nineteen physical machines cover every one of the 125 things Python can do.</div>
+      </a>
+      <a class="card" href="machine.html">
+        <div class="icon">⚙️</div>
+        <div class="name">The Machine — run anything</div>
+        <div class="py">125 things, your own values</div>
+        <div class="desc">Pick any of the 125 things Python can do, put your own value in, and run it for real in the browser.</div>
+      </a>
+      <a class="card" href="toolbox.html">
+        <div class="icon">🧰</div>
+        <div class="name">0 · Try the shared tools</div>
+        <div class="py">len(x) · abs(x) · sorted(x)</div>
+        <div class="desc">Start with the tools that work on many types. Same call every time — no type rules to learn yet.</div>
+      </a>
+      <a class="card" href="split.html">
+        <div class="icon">🍬</div>
+        <div class="name">1 · Split a string</div>
+        <div class="py">"a,b,c".split(",")</div>
+        <div class="desc">The simplest machine: one box in, several boxes out.</div>
+      </a>
+      <a class="card" href="variable.html">
+        <div class="icon">📦</div>
+        <div class="name">2 · Hold a value</div>
+        <div class="py">x = 5</div>
+        <div class="desc">Give a name to a value, then change the value without changing the name.</div>
+      </a>
+      <a class="card" href="fetchloop.html">
+        <div class="icon">🤖</div>
+        <div class="name">3 · Loop over items</div>
+        <div class="py">for x in items:</div>
+        <div class="desc">Fetch one, process it, keep it. Repeat until the tray is empty.</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🏗️ Coming soon</h2>
+    <div class="grid">
+      <div class="card soon"><div class="icon">🧩</div><div class="name">More machines</div><div class="py">sort · set · tuple …</div>
+        <div class="desc">The whole city is being built. New workshops arrive as the quest chapters grow.</div></div>
+    </div>
+  </div>
+
+  <div class="section parents">
+    <h2>👪 For parents</h2>
+    <p class="plead">What your child actually walks away with, in plain terms.</p>
+    <div class="pgrid">
+      <div class="pcard">
+        <div class="phead">Ages 7–12</div>
+        <p>No reading level required. Every idea arrives as a machine your child can drag, watch, and take apart — the words come after the motion, not before it.</p>
+      </div>
+      <div class="pcard">
+        <div class="phead">Real Python, not a lookalike</div>
+        <p>The knife is <code>.split(',')</code>. The glue is <code>'-'.join()</code>. Nothing is invented for the game — every machine is the actual method, with the same name and the same behaviour.</p>
+      </div>
+      <div class="pcard">
+        <div class="phead">You don't need to code</div>
+        <p>There is no setup and no lesson plan. If your child gets stuck, the line jams and says why in one plain sentence — no red console, no error codes.</p>
+      </div>
+      <div class="pcard">
+        <div class="phead">Progress that sticks</div>
+        <p>Clearing a level keeps the machine in the toolbox for good. The next puzzle hands it back and asks for it by name — so the idea is reused, not just seen once.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built for young learners. Every machine = one real Python idea.<br/>
+    funcshow.com
+  </footer>
+</div>
+</body>
+</html>

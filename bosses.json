@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "note": "One boss per chapter. Beat it by hitting with the methods that chapter taught. Each hit lands a method as a glowing rune.",
+    "unlock": "A boss unlocks when every quest in its chapter is cleared."
+  },
+  "bosses": [
+    {
+      "chapter": 1,
+      "name": "The Clockwork Rabbit",
+      "color": 10185686,
+      "hp": 3,
+      "methods": [
+        "print",
+        "range",
+        "sum"
+      ],
+      "taunt": "Tick tock! I run in circles and I will not stop!",
+      "drop": "find",
+      "dropName": "Find Rune"
+    },
+    {
+      "chapter": 2,
+      "name": "String Slime",
+      "color": 14830410,
+      "hp": 4,
+      "methods": [
+        "split",
+        "upper",
+        "find",
+        "replace"
+      ],
+      "taunt": "I am one sticky string. You cannot pull me apart!",
+      "drop": "strip",
+      "dropName": "Strip Rune"
+    },
+    {
+      "chapter": 3,
+      "name": "Mirror Cat",
+      "color": 8353757,
+      "hp": 3,
+      "methods": [
+        ">",
+        "==",
+        "in"
+      ],
+      "taunt": "Are you bigger than me? Or smaller? Catch me if you can!",
+      "drop": "replace",
+      "dropName": "Replace Rune"
+    },
+    {
+      "chapter": 4,
+      "name": "Crate Golem",
+      "color": 15703847,
+      "hp": 4,
+      "methods": [
+        "reverse",
+        "count",
+        "min",
+        "sort"
+      ],
+      "taunt": "I am made of a hundred crates. Reorder me if you dare!",
+      "drop": "count",
+      "dropName": "Count Rune"
+    },
+    {
+      "chapter": 5,
+      "name": "Card Queen",
+      "color": 15569841,
+      "hp": 3,
+      "methods": [
+        "values",
+        "sorted",
+        "del"
+      ],
+      "taunt": "Off with their keys! Find the value before I hide it!",
+      "drop": "timedelta",
+      "dropName": "Time Rune"
+    },
+    {
+      "chapter": 6,
+      "name": "Hourglass Wisp",
+      "color": 6146725,
+      "hp": 3,
+      "methods": [
+        "strptime",
+        "timedelta",
+        "fromtimestamp"
+      ],
+      "taunt": "I slip through time. Catch a second and hold it still!",
+      "drop": "quick sort",
+      "dropName": "Quick Sort Rune"
+    },
+    {
+      "chapter": 7,
+      "name": "The Sorting Witch",
+      "color": 15680580,
+      "hp": 4,
+      "methods": [
+        "bubble sort",
+        "selection sort",
+        "insertion sort",
+        "quick sort"
+      ],
+      "taunt": "Chaos! Disorder! Make my mess orderly, if you can!",
+      "drop": "VICTORY",
+      "dropName": "Crown of funcplay"
+    }
+  ]
+}

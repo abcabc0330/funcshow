@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · The Fruit Punch Quest</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .npcbox{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:13px}
+  .npcname{font-size:13px;font-weight:700;color:var(--accent)}
+  .npcsay{font-size:13px;line-height:1.55;margin-top:6px;color:var(--text)}
+  .npcsay.done{color:var(--muted)}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.8;white-space:pre;min-height:96px}
+  .step{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;
+    background:var(--panel2);border:1px solid var(--border);transition:border-color .3s,opacity .3s;opacity:.45}
+  .step.active{border-color:var(--accent);opacity:1}
+  .step.done{opacity:.8;border-color:var(--green)}
+  .step .n{font-family:"SF Mono",monospace;font-weight:700;width:22px;text-align:center;color:var(--muted)}
+  .step.active .n{color:var(--accent)}
+  .step.done .n{color:var(--green)}
+  .step .lbl{font-family:"SF Mono",monospace;font-size:13px}
+  button{width:100%;padding:12px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  .status{min-height:40px;font-size:13px;color:var(--muted);line-height:1.5}
+  .valuechip{display:inline-block;font-family:"SF Mono",monospace;background:#0b1018;
+    border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:12.5px}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+      <h1>fruit_punch Quest</h1>
+      <p class="sub">Carry the <b>glowing value</b> from NPC to NPC. Each one runs one step — watch the value change as it travels.</p>
+    </div>
+
+    <div class="npcbox" id="npcBox">
+      <div class="npcname" id="npcName">Mad Hatter</div>
+      <div class="npcsay" id="npcSay">I want a fruit punch, but my fruit is stuck together: <span class="valuechip">"tomato,banana"</span>. Split it for me!</div>
+    </div>
+
+    <button id="btnNext">Run step</button>
+    <button class="ghost" id="btnReset">Restart quest</button>
+
+    <div>
+      <div class="k" style="margin-bottom:8px">Quest steps</div>
+      <div class="step active" id="S0"><span class="n">1</span><span class="lbl">split(",")</span></div>
+      <div class="step" id="S1"><span class="n">2</span><span class="lbl">[0].upper()</span></div>
+      <div class="step" id="S2"><span class="n">3</span><span class="lbl">" ".join(...)</span></div>
+    </div>
+
+    <div>
+      <div class="k" style="margin-bottom:6px">Python</div>
+      <div class="codebox" id="code"><span style="color:#5c6b82"># press Run step</span></div>
+    </div>
+
+    <div class="status" id="status">The Mad Hatter needs your help. Press "Run step".</div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- quest data ----------
+const STEPS=[
+  {npc:'Mad Hatter', say:'I want a fruit punch, but my fruit is stuck together: "tomato,banana". Split it for me!',
+   code:'fruits = "tomato,banana".split(",")', result:["tomato","banana"], method:'split'},
+  {npc:'Tin Man', say:'That tomato is too quiet. Make it SHOUT!',
+   code:'fruits[0] = fruits[0].upper()', result:["TOMATO","banana"], method:'upper'},
+  {npc:'Glinda', say:'Now join them into one little sentence for me.',
+   code:'punch = " ".join(fruits)', result:"TOMATO banana", method:'join'},
+];
+
+const stage=document.getElementById('stage');
+const npcName=document.getElementById('npcName');
+const npcSay=document.getElementById('npcSay');
+const codeEl=document.getElementById('code');
+const statusEl=document.getElementById('status');
+const btnNext=document.getElementById('btnNext');
+const btnReset=document.getElementById('btnReset');
+const stepEls=[0,1,2].map(i=>document.getElementById('S'+i));
+
+let step=0, busy=false;
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,30,55);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,120);
+camera.position.set(2,11,22);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2,0);controls.enableDamping=true;
+controls.minDistance=10;controls.maxDistance=38;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,2,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.25));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(8,16,10);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+
+// ground
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// yellow brick road
+const road=new THREE.Mesh(new THREE.BoxGeometry(26,0.12,2.4),
+  new THREE.MeshStandardMaterial({color:0xc9a227,roughness:.8}));
+road.position.set(0,0.06,0);scene.add(road);
+// brick lines
+const brickMat=new THREE.MeshStandardMaterial({color:0xa8862a,roughness:.9});
+for(let i=-12;i<=12;i+=1.6){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.02,2.4),brickMat);
+  b.position.set(i,0.13,0);scene.add(b);
+}
+
+// stars
+const starGeo=new THREE.BufferGeometry();const sp=[];
+for(let i=0;i<300;i++){const r=42,th=Math.random()*Math.PI*2,ph=Math.acos(Math.random());
+  sp.push(r*Math.sin(ph)*Math.cos(th), r*Math.cos(ph)+4, r*Math.sin(ph)*Math.sin(th));}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbfd4ff,size:0.16})));
+
+// ---------- NPCs ----------
+function makeNPC(color,hatColor){
+  const g=new THREE.Group();
+  const robe=new THREE.Mesh(new THREE.ConeGeometry(0.9,2.2,20),new THREE.MeshStandardMaterial({color,roughness:.6}));
+  robe.position.y=1.1;g.add(robe);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.55,20,16),new THREE.MeshStandardMaterial({color:0xf0d9b5,roughness:.5}));
+  head.position.y=2.5;g.add(head);
+  const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.62,1.1,20),new THREE.MeshStandardMaterial({color:hatColor,roughness:.5}));
+  hat.position.y=3.25;g.add(hat);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,0.08,24),new THREE.MeshStandardMaterial({color:hatColor,roughness:.5}));
+  brim.position.y=2.82;g.add(brim);
+  // eyes
+  const eyeM=new THREE.MeshStandardMaterial({color:0x1a1a1a});
+  for(const ex of [-0.2,0.2]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),eyeM);e.position.set(ex,2.55,0.5);g.add(e);}
+  return g;
+}
+const NPC_POS=[-8,0,8];
+const npcColors=[[0x9b6bd6,0x3a2a5a],[0x8a9bb0,0x5a6678],[0xffd166,0xf59e0b]];
+const npcs=STEPS.map((s,i)=>{
+  const g=makeNPC(npcColors[i][0],npcColors[i][1]);
+  g.position.set(NPC_POS[i],0,-1.6);
+  scene.add(g);
+  // sign post with method name
+  const sign=makeLabel(s.method,'#ffd166');
+  sign.position.set(NPC_POS[i],4.3,-1.6);scene.add(sign);
+  return g;
+});
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=72;
+  const x=c.getContext('2d');x.font='bold 44px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText('.'+text,128,38);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(2.6,0.72,1);return sp;
+}
+
+// ---------- glowing value ball ----------
+const ballGroup=new THREE.Group();scene.add(ballGroup);
+const ballMat=new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb020,emissiveIntensity:1.3,roughness:.25});
+const ball=new THREE.Mesh(new THREE.SphereGeometry(0.75,28,22),ballMat);ballGroup.add(ball);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(0.95,0.06,8,32),new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb020,emissiveIntensity:1}));
+ring.rotation.x=Math.PI/2;ballGroup.add(ring);
+const ballLabel=makeValueLabel('"tomato,banana"');ballLabel.position.y=1.25;ballGroup.add(ballLabel);
+function makeValueLabel(text){
+  const c=document.createElement('canvas');c.width=512;c.height=96;
+  const x=c.getContext('2d');x.font='bold 40px "SF Mono",monospace';x.fillStyle='#ffd166';
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(4.6,0.86,1);return sp;
+}
+function setValueLabel(text){
+  ballLabel.material.map.dispose();
+  ballLabel.material.map=makeValueLabel(text).material.map;
+}
+// ball starts in front of NPC 0
+const BALL_HOME=[-8,2.2,1.4];
+ballGroup.position.set(...BALL_HOME);
+const POINTS=[
+  [-8,2.2,1.4],   // at NPC0 (start / after split)
+  [0,2.2,1.4],    // at NPC1 (after upper)
+  [8,2.2,1.4],    // at NPC2 (after join)
+];
+let ballIdx=0;
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EASE=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function moveBall(toIdx){
+  return new Promise(res=>{
+    const from=ballGroup.position.clone(), to=new THREE.Vector3(...POINTS[toIdx]);
+    const t0=performance.now(),dur=1200;
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      ballGroup.position.lerpVectors(from,to,e);
+      ballGroup.position.y += Math.sin(p*Math.PI)*1.8;   // hop
+      if(p<1)requestAnimationFrame(st);else{ballIdx=toIdx;res();}
+    })(performance.now());
+  });
+}
+
+// ---------- UI helpers ----------
+function setStepUI(i){
+  stepEls.forEach((el,x)=>{el.classList.remove('active','done');
+    if(x<i)el.classList.add('done'); if(x===i)el.classList.add('active');});
+}
+function showNPC(i){
+  npcName.textContent=STEPS[i].npc;
+  npcSay.innerHTML=STEPS[i].say;
+}
+function showCode(txt){codeEl.textContent=txt;}
+
+async function runStep(){
+  if(busy)return; busy=true; btnNext.disabled=true;
+  const s=STEPS[step];
+  statusEl.textContent=`Running .${s.method}() …`;
+  showCode('# running…');
+  await sleep(500);
+  // move ball to this NPC's output point
+  await moveBall(step);
+  // update the value on the ball
+  const val=s.result;
+  setValueLabel(typeof val==='string'?`"${val}"`:`[${val.map(v=>`"${v}"`).join(', ')}]`);
+  // flash the ball
+  const t0=performance.now();
+  (function flash(now){const p=Math.min(1,(now-t0)/500);
+    ballMat.emissiveIntensity=1.3+Math.sin(p*Math.PI)*1.5;
+    if(p<1)requestAnimationFrame(flash);else ballMat.emissiveIntensity=1.3;})(performance.now());
+  showCode(s.code);
+  stepEls[step].classList.add('done');
+  if (step < 2) SFX.pop(); else SFX.chime();
+  statusEl.textContent = step<2
+    ? `Got it! Now carry the value to the ${STEPS[step+1].npc}.`
+    : `Quest complete! punch = "${val}" — deliver it!`;
+  step++;
+  if(step<3){ showNPC(step); stepEls[step].classList.add('active'); btnNext.textContent = step===2 ? 'Final step' : 'Run step'; }
+  else { btnNext.textContent='Quest complete ✓'; }
+  busy=false;
+  btnNext.disabled = (step >= 3);
+}
+function reset(){
+  if(busy)return; step=0; ballIdx=0;
+  ballGroup.position.set(...BALL_HOME);
+  setValueLabel('"tomato,banana"');
+  stepEls.forEach((el,x)=>{el.classList.remove('active','done'); if(x===0)el.classList.add('active');});
+  showNPC(0); showCode(''); codeEl.innerHTML='<span style="color:#5c6b82"># press Run step</span>';
+  btnNext.textContent='Run step'; btnNext.disabled=false;
+  statusEl.textContent='The Mad Hatter needs your help. Press "Run step".';
+}
+btnNext.addEventListener('click',runStep);
+btnReset.addEventListener('click',reset);
+showNPC(0);
+
+// ---------- loop ----------
+(function loop(now){
+  requestAnimationFrame(loop);
+  ballGroup.children.forEach(c=>{ if(c!==ballLabel) c.rotation.y=now/900; });
+  if(!busy) ballGroup.position.y = POINTS[ballIdx][1] + Math.sin(now/600)*0.12;
+  npcs.forEach((g,i)=>{ g.position.y = Math.sin(now/700+i)*0.06; });
+  controls.update();renderer.render(scene,camera);
+})(performance.now());
+</script>
+</body>
+</html>

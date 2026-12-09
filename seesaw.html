@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Seesaw (Comparison)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;align-items:center;gap:10px}
+  .row label{font-size:13px;color:var(--muted);min-width:70px}
+  .row input[type=range]{flex:1}
+  .row .val{font-family:"SF Mono",monospace;font-size:20px;font-weight:700;min-width:34px;text-align:center}
+  .ops{display:flex;gap:8px}
+  .ops button{flex:1;padding:11px 0;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-family:"SF Mono",monospace;
+    font-size:18px;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
+  .ops button:hover{background:#2a3550}
+  .ops button:active{transform:scale(.96)}
+  .ops button.on{background:var(--accent);color:#3a2200;border-color:transparent}
+  button.go{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:14px;line-height:1.8;white-space:pre}
+  .result{font-family:"SF Mono",monospace;font-size:26px;font-weight:800;text-align:center;
+    padding:12px;border-radius:8px;background:#0b1018;border:1px solid var(--border)}
+  .result.true{color:var(--green)} .result.false{color:var(--red)}
+  .status{min-height:40px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>⚖️ Seesaw · Comparing</h1>
+      <p class="sub">Two balls sit on a seesaw. The <b>heavier one sinks, the lighter one flies up</b>. Pick a comparison sign and watch which way it tips — that's <b>True or False</b>.</p>
+    </div>
+
+    <div>
+      <div class="label">Left ball — a</div>
+      <div class="row"><input type="range" id="aRange" min="1" max="9" value="5" /><span class="val" id="aVal" style="color:#4cc9f0">5</span></div>
+    </div>
+    <div>
+      <div class="label">Right ball — b</div>
+      <div class="row"><input type="range" id="bRange" min="1" max="9" value="3" /><span class="val" id="bVal" style="color:#ff8fab">3</span></div>
+    </div>
+
+    <div>
+      <div class="label">Comparison sign</div>
+      <div class="ops" id="ops">
+        <button data-op=">">&gt;</button>
+        <button data-op="<">&lt;</button>
+        <button data-op="==">==</button>
+      </div>
+    </div>
+
+    <button class="go" id="btnGo">Drop onto the seesaw!</button>
+
+    <div class="result" id="result">—</div>
+    <div class="status" id="status">Drag the sliders to change each ball's number, pick a sign, then drop them on the seesaw.</div>
+
+    <div>
+    <div class="flow" data-origin="a = 5, b = 3" data-func="compare" data-code="a &gt; b"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code">5 &gt; 3</div>
+    </div>
+
+    <p class="sub">💡 A seesaw only answers one question: <b>which side is bigger?</b>
+      The side that sinks "wins" → the expression is <b>True</b>. If it doesn't sink → <b>False</b>.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="compare" data-vars="a &gt; b"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- dom ----------
+const stage=document.getElementById('stage');
+const aRange=document.getElementById('aRange'),aVal=document.getElementById('aVal');
+const bRange=document.getElementById('bRange'),bVal=document.getElementById('bVal');
+const resultEl=document.getElementById('result');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const btnGo=document.getElementById('btnGo');
+const opsBtns=[...document.querySelectorAll('#ops button')];
+let a=5,b=3,op='>',running=false;
+
+function syncUI(){
+  aVal.textContent=a; bVal.textContent=b;
+  opsBtns.forEach(x=>x.classList.toggle('on',x.dataset.op===op));
+  codeEl.textContent=`${a} ${op} ${b}`;
+}
+aRange.addEventListener('input',e=>{a=+e.target.value;syncUI();updateLabels();});
+bRange.addEventListener('input',e=>{b=+e.target.value;syncUI();updateLabels();});
+opsBtns.forEach(x=>x.addEventListener('click',()=>{op=x.dataset.op;syncUI();updateLabels();}));
+syncUI();
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,24,46);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,100);
+camera.position.set(9,6,14);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2,0);controls.enableDamping=true;
+controls.minDistance=7;controls.maxDistance=28;controls.maxPolarAngle=Math.PI/2.05;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,2,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(6,12,8);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+const M={
+  plank:new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.4,metalness:.1}),
+  fulcrum:new THREE.MeshStandardMaterial({color:0x3a4763,roughness:.4,metalness:.4}),
+  ballA:new THREE.MeshStandardMaterial({color:0x4cc9f0,roughness:.3}),
+  ballB:new THREE.MeshStandardMaterial({color:0xff8fab,roughness:.3}),
+  win:new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x22c55e,emissiveIntensity:.7}),
+  lose:new THREE.MeshStandardMaterial({color:0x555555,roughness:.5}),
+};
+
+// fulcrum (wedge)
+const fulcrum=new THREE.Group();
+const wedge=new THREE.Mesh(new THREE.ConeGeometry(1.1,1.8,4),M.fulcrum);
+wedge.rotation.y=Math.PI/4; wedge.scale.set(1,1,0.5); wedge.position.y=0.9; fulcrum.add(wedge);
+scene.add(fulcrum);
+
+// seesaw plank pivots at fulcrum top
+const pivot=new THREE.Group(); pivot.position.set(0,1.85,0); scene.add(pivot);
+const plank=new THREE.Mesh(new THREE.BoxGeometry(9,0.22,1.2),M.plank);
+pivot.add(plank);
+const padL=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.12,20),M.fulcrum); padL.position.set(-4.1,0.17,0); pivot.add(padL);
+const padR=padL.clone(); padR.position.x=4.1; pivot.add(padR);
+
+// balls at plank ends
+const ballGeo=new THREE.SphereGeometry(0.62,28,22);
+const ballA=new THREE.Mesh(ballGeo,M.ballA); ballA.position.set(-4.1,0.85,0); pivot.add(ballA);
+const ballB=new THREE.Mesh(ballGeo,M.ballB); ballB.position.set(4.1,0.85,0); pivot.add(ballB);
+
+// label sprites
+function makeSprite(text,color){
+  const c=document.createElement('canvas');c.width=192;c.height=96;
+  const x=c.getContext('2d');x.font='bold 60px system-ui';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,96,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(1.5,0.75,1);return sp;
+}
+const lblA=makeSprite('a = 5','#4cc9f0'); lblA.position.set(-4.1,2.1,0); pivot.add(lblA);
+const lblB=makeSprite('b = 3','#ff8fab'); lblB.position.set(4.1,2.1,0); pivot.add(lblB);
+const opSpr=makeSprite('5 > 3','#f59e0b'); opSpr.position.set(0,4.4,0); scene.add(opSpr);
+
+// ---------- logic ----------
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EASE=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tiltTo(deg){
+  return new Promise(res=>{
+    const from=pivot.rotation.z, to=THREE.MathUtils.degToRad(deg), dur=1500, t0=performance.now();
+    (function step(now){
+      const p=Math.min(1,(now-t0)/dur), e=EASE(p);
+      pivot.rotation.z=from+(to-from)*e;
+      if(p<1)requestAnimationFrame(step);else res();
+    })(performance.now());
+  });
+}
+function updateLabels(){
+  lblA.material.map.dispose(); lblA.material.map=makeSprite(`a = ${a}`,'#4cc9f0').material.map;
+  lblB.material.map.dispose(); lblB.material.map=makeSprite(`b = ${b}`,'#ff8fab').material.map;
+  opSpr.material.map.dispose(); opSpr.material.map=makeSprite(`${a} ${op} ${b}`,'#f59e0b').material.map;
+}
+
+async function go(){
+  SFX.tick();
+  if(running)return; running=true; btnGo.disabled=true;
+  resultEl.className='result'; resultEl.textContent='…';
+  statusEl.textContent='The seesaw is finding its balance…';
+  updateLabels();
+  ballA.scale.setScalar(0.6+a*0.09); ballB.scale.setScalar(0.6+b*0.09);
+
+  let truthy;
+  if(op==='>') truthy = a>b;
+  else if(op==='<') truthy = a<b;
+  else truthy = a===b;
+
+  // tilt: heavier side sinks
+  let deg;
+  if(a>b) deg=-16;        // left (a) heavier → left sinks
+  else if(a<b) deg=16;    // right (b) heavier → right sinks
+  else deg=0;
+
+  await tiltTo(deg*0.4); await sleep(260);
+  await tiltTo(deg*0.75); await sleep(260);
+  await tiltTo(deg);
+
+  // highlight the WINNING side (the heavier one that sank), or both on a tie
+  const aWins = a>b, bWins = a<b, tie = a===b;
+  ballA.material = (aWins||tie) ? M.win : M.lose;
+  ballB.material = (bWins||tie) ? M.win : M.lose;
+
+  resultEl.textContent = truthy ? 'True' : 'False';
+  resultEl.className = 'result ' + (truthy?'true':'false');
+  SFX.chime();
+  FlowPanel.result(truthy ? 'True' : 'False');
+  statusEl.textContent = tie
+    ? 'Both sides weigh the same — it balances!'
+    : (aWins ? 'Left ball a sank — a is bigger.' : 'Right ball b sank — b is bigger.');
+  btnGo.disabled=false; running=false;
+}
+btnGo.addEventListener('click',go);
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);
+  if(!running){ pivot.rotation.z += (Math.sin(now/1400)*0.02 - pivot.rotation.z)*0.05; }
+  controls.update();renderer.render(scene,camera);
+})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

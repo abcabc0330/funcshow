@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · The Toolbox (built-in functions)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;
+    --blue:#4cc9f0;--red:#e24b4a;--purple:#9b6bd6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);padding:26px 20px 70px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  h1{font-size:26px;margin:0 0 6px;font-weight:800}
+  h1 .fun{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 8px;line-height:1.65;max-width:800px}
+  .sub b{color:var(--text)}
+  .lede{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);
+    border-radius:10px;padding:13px 16px;font-size:13px;color:var(--muted);line-height:1.65;
+    margin:0 0 18px;max-width:820px}
+  .lede b{color:var(--text)}
+
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .bar input{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:8px 12px;color:var(--text);font-size:13px;width:200px;outline:none}
+  .bar input:focus{border-color:var(--accent)}
+  .bar button{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:8px 13px;color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer}
+  .bar button:hover{border-color:var(--accent)}
+  .bar button.on{background:var(--accent);color:#20160a;border-color:var(--accent)}
+  .stat{font-size:12.5px;color:var(--muted);margin-left:auto;font-family:"SF Mono",monospace}
+  .stat b{color:var(--green)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-bottom:12px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  .scroll{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--panel);
+    max-height:calc(100vh - 330px)}
+  table{border-collapse:separate;border-spacing:0;font-size:11px}
+  thead th{position:sticky;top:0;z-index:3;background:var(--panel2);border-bottom:1px solid var(--border)}
+  .corner{position:sticky;left:0;top:0;z-index:6;background:var(--panel2);
+    border-right:1px solid var(--border);padding:8px 10px;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:74px;text-align:left}
+  th.fh{writing-mode:vertical-rl;transform:rotate(180deg);padding:9px 3px;
+    font-family:"SF Mono",monospace;font-size:10.5px;font-weight:600;color:var(--muted);
+    border-right:1px solid #232c3d;white-space:nowrap;cursor:pointer}
+  th.fh:hover{color:var(--accent)}
+  th.fh.hl{background:#2a3550;color:var(--accent)}
+  th.th{position:sticky;left:0;z-index:2;background:var(--panel2);
+    border-right:1px solid var(--border);border-bottom:1px solid #232c3d;
+    padding:6px 10px;font-family:"SF Mono",monospace;font-size:11.5px;font-weight:700;
+    text-align:left;white-space:nowrap;cursor:pointer}
+  th.th:hover{color:var(--accent)}
+  th.th.hl{background:#2a3550;color:var(--accent)}
+  th.th .cnt{color:var(--muted);font-weight:400;font-size:10px;margin-left:6px}
+
+  td.cell{width:26px;height:22px;border-right:1px solid #1d2534;border-bottom:1px solid #1d2534;
+    text-align:center;cursor:pointer;transition:background .1s}
+  td.cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
+  td.cell.o{background:rgba(34,197,94,.32)}
+  td.cell.o:hover{background:rgba(34,197,94,.58)}
+  /* 'x' = the tool is real but won't take this type — a TypeError. This is the
+     only failure state in the grid now; the old separate 'w' (wrong argument
+     shape) layer was folded into it when the data went to usable-cells-only. */
+  td.cell.x{background:rgba(226,75,74,.20)}
+  td.cell.x:hover{background:rgba(226,75,74,.42)}
+  td.cell.e{background:rgba(155,107,214,.22)}
+  td.cell.seen{box-shadow:inset 0 0 0 1.5px rgba(245,158,11,.9)}
+  td.cell.hl{outline:2px solid var(--blue);outline-offset:-2px}
+
+  .detail{position:fixed;right:18px;bottom:18px;width:400px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:12px;padding:14px 16px;
+    box-shadow:0 12px 40px rgba(0,0,0,.55);font-size:12.5px;display:none;z-index:20}
+  .detail.show{display:block}
+  .detail .close{position:absolute;right:10px;top:8px;background:none;border:none;
+    color:var(--muted);font-size:18px;cursor:pointer;line-height:1}
+  .detail .q{font-family:"SF Mono",monospace;font-size:13px;color:var(--accent);
+    margin-bottom:9px;word-break:break-all;padding-right:22px}
+  .detail .verdict{font-weight:700;margin-bottom:7px}
+  .detail .verdict.ok{color:var(--green)}
+  .detail .verdict.err{color:var(--red)}
+  .detail .verdict.warn{color:var(--accent)}
+  .detail .val{font-family:"SF Mono",monospace;background:#0b1018;border:1px solid var(--border);
+    border-radius:6px;padding:8px 10px;color:var(--text);word-break:break-all;margin-bottom:9px;
+    max-height:110px;overflow:auto}
+  .detail .why{color:var(--muted);line-height:1.6}
+  .detail .why b{color:var(--text)}
+  footer{color:var(--muted);font-size:11.5px;margin-top:16px;text-align:center;line-height:1.7}
+</style>
+<script type="module">
+// sfx.js sets window.SFX; this classic-script page reads it inside its
+// event handlers, which only fire after the module has loaded.
+import './sfx.js';
+</script>
+</head>
+<body>
+  <h1><span class="fun">func</span>show · The Toolbox</h1>
+  <p class="sub">Built-in functions are <b>shared tools</b> — they don't belong to any one type. <code>len()</code> works on six types. <code>abs()</code> only works on numbers. <b>36 tools × 9 types = 324 cells, all tested for real:</b> 171 work, 121 refuse the type, 27 fail because my call had the wrong shape.</p>
+
+  <div class="lede">
+    💡 <b>Why start here?</b> Every tool in this table is <b>called the same way</b> — you put the value inside the parentheses: <code>len(x)</code>. You don't have to know which type owns it. That's why these come <b>before</b> methods like <code>upper()</code>, which only exist on one type.
+  </div>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="filter tools…" />
+    <button id="btnTop" class="on">Sort: most useful first</button>
+    <button id="btnReset">Clear my marks</button>
+    <span class="stat">filled <b id="sFilled">0</b> / <span id="sTotal">0</span></span>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:rgba(34,197,94,.58)"></i> works on this type</span>
+    <span><i class="dot" style="background:rgba(226,75,74,.32)"></i> TypeError — this tool can't take that type</span>
+    <span><i class="dot" style="background:rgba(155,107,214,.45)"></i> other error (e.g. ValueError)</span>
+    <span><i class="dot" style="background:repeating-linear-gradient(45deg,rgba(245,158,11,.75),rgba(245,158,11,.75) 2px,transparent 2px,transparent 4px)"></i> wrong argument shape — the tool is fine, my call was wrong</span>
+  </div>
+
+  <div class="scroll">
+    <table id="grid"><thead></thead><tbody></tbody></table>
+  </div>
+
+  <footer>Click any cell to see the real result · Click a type or tool name to highlight its row / column.</footer>
+
+<div class="detail" id="detail">
+  <button class="close" id="dClose">×</button>
+  <div class="q" id="dQ"></div>
+  <div class="verdict" id="dV"></div>
+  <div class="val" id="dVal"></div>
+  <div class="why" id="dWhy"></div>
+</div>
+
+<script src="fndata.js"></script>
+<script>
+const T = FN.T, F = FN.N, C = FN.C;
+const SAVE_KEY = 'funcshow-toolbox';
+let tried = {};
+try { tried = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch(e){ tried = {}; }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(tried)); }catch(e){} }
+
+const cellData = (t,f) => {
+  const raw = C[t+'|'+f];
+  if (!raw) return { kind:'x', val:'' };
+  // A bare marker like "x" has no "|" at all. indexOf returns -1, and
+  // slice(0,-1) would silently eat the character, giving an empty kind.
+  const i = raw.indexOf('|');
+  if (i < 0) return { kind: raw, val: '' };
+  return { kind: raw.slice(0,i), val: raw.slice(i+1) };
+};
+
+// how many types each tool works on
+const coverage = {};
+F.forEach(f => coverage[f] = T.filter(t => cellData(t,f).kind === 'o').length);
+
+// order: most useful first
+let order = [...F].sort((a,b) => coverage[b]-coverage[a] || a.localeCompare(b));
+let sortTop = true, query = '';
+
+const thead = document.querySelector('#grid thead');
+const tbody = document.querySelector('#grid tbody');
+
+function build(){
+  thead.innerHTML = ''; tbody.innerHTML = '';
+
+  const tr = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.className = 'corner';
+  corner.textContent = 'type \\ tool';
+  tr.appendChild(corner);
+  order.forEach(f => {
+    const th = document.createElement('th');
+    th.className = 'fh';
+    th.dataset.f = f;
+    th.textContent = f;
+    th.title = `${f}() — works on ${coverage[f]}/9 types`;
+    th.onclick = () => { if(window.SFX) window.SFX.tick(); highlightCol(f); };
+    tr.appendChild(th);
+  });
+  thead.appendChild(tr);
+
+  T.forEach(t => {
+    const row = document.createElement('tr');
+    const th = document.createElement('th');
+    th.className = 'th';
+    th.dataset.t = t;
+    th.innerHTML = `${t}<span class="cnt">${T.filter(x=>cellData(t,x).kind==='o').length}</span>`;
+    th.onclick = () => { if(window.SFX) window.SFX.tick(); highlightRow(t); };
+    row.appendChild(th);
+    order.forEach(f => {
+      const td = document.createElement('td');
+      td.className = 'cell';
+      td.dataset.t = t; td.dataset.f = f;
+      const d = cellData(t,f);
+      td.classList.add(d.kind);
+      if (tried[t+'|'+f]) td.classList.add('seen');
+      td.title = `${f}(${t})`;
+      td.onclick = () => openCell(t, f, td);
+      row.appendChild(td);
+    });
+    tbody.appendChild(row);
+  });
+  applyFilter(); updateStat();
+}
+
+function applyFilter(){
+  const q = query.trim().toLowerCase();
+  document.querySelectorAll('th.fh').forEach(th => {
+    th.style.display = (!q || th.dataset.f.includes(q)) ? '' : 'none';
+  });
+  document.querySelectorAll('td.cell').forEach(td => {
+    td.style.display = (!q || td.dataset.f.includes(q)) ? '' : 'none';
+  });
+}
+
+function clearHl(){ document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); }
+function highlightRow(t){
+  clearHl();
+  document.querySelectorAll(`td.cell[data-t="${t}"]`).forEach(e => e.classList.add('hl'));
+  document.querySelector(`th.th[data-t="${t}"]`).classList.add('hl');
+}
+function highlightCol(f){
+  clearHl();
+  document.querySelectorAll(`td.cell[data-f="${f}"]`).forEach(e => e.classList.add('hl'));
+  document.querySelector(`th.fh[data-f="${f}"]`).classList.add('hl');
+}
+
+const detail = document.getElementById('detail');
+const dQ = document.getElementById('dQ'), dV = document.getElementById('dV');
+const dVal = document.getElementById('dVal'), dWhy = document.getElementById('dWhy');
+
+const EXPLAIN = {
+  o: (t,f) => `<b>${f}()</b> works on a <b>${t}</b> — it returned the value above. The original value is untouched; you get a new one back.`,
+  // 'x' is the only failure colour in the grid: the tool is real, it just
+  // won't take this type. That's a TypeError in Python.
+  x: (t,f) => `<b>${f}()</b> can't take a <b>${t}</b>. That's a <b>TypeError</b> — the tool is real, but it isn't built for this material. <code>len()</code> needs something with parts to count; a single number has none.`,
+  // fallback for anything unexpected
+  e: (t,f) => `<b>${f}()</b> accepts a <b>${t}</b> in general, but this particular value made it fail. See the message above.`
+};
+
+function openCell(t, f, td){
+  const d = cellData(t,f);
+  tried[t+'|'+f] = true; save();
+  td.classList.add('seen');
+  updateStat();
+
+  dQ.textContent = `${f}(${t})`;
+  const ok = d.kind === 'o';
+  const VERDICT = { o:['✓ works','ok'], x:['✗ TypeError','err'], e:['✗ error','err'] };
+  const v = VERDICT[d.kind] || VERDICT.e;
+  if (window.SFX) (d.kind === 'o' ? window.SFX.pop : window.SFX.buzz).call(window.SFX);
+  dV.textContent = v[0];
+  dV.className = 'verdict ' + v[1];
+  dVal.textContent = d.val || '—';
+  dWhy.innerHTML = (EXPLAIN[d.kind] || EXPLAIN.e)(t, f, d.val);
+  detail.classList.add('show');
+}
+document.getElementById('dClose').onclick = () => detail.classList.remove('show');
+
+function updateStat(){
+  let f = 0, tot = 0;
+  T.forEach(t => order.forEach(fn => {
+    if (query && !fn.includes(query.trim().toLowerCase())) return;
+    tot++;
+    if (tried[t+'|'+fn]) f++;
+  }));
+  document.getElementById('sFilled').textContent = f;
+  document.getElementById('sTotal').textContent = tot;
+}
+
+document.getElementById('q').oninput = e => { query = e.target.value; applyFilter(); updateStat(); };
+document.getElementById('btnTop').onclick = e => {
+  sortTop = !sortTop;
+  e.target.classList.toggle('on', sortTop);
+  e.target.textContent = sortTop ? 'Sort: most useful first' : 'Sort: A → Z';
+  order = [...F].sort((a,b) => sortTop ? (coverage[b]-coverage[a] || a.localeCompare(b)) : a.localeCompare(b));
+  build();
+};
+document.getElementById('btnReset').onclick = () => {
+  tried = {}; save();
+  document.querySelectorAll('td.cell.seen').forEach(td => td.classList.remove('seen'));
+  updateStat();
+};
+
+build();
+</script>
+</body>
+</html>

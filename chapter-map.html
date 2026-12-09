@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Chapter Map</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;padding:26px 20px}
+  .wrap{max-width:1100px;margin:0 auto}
+  header{text-align:center;margin-bottom:8px}
+  header h1{font-size:28px;margin:0;font-weight:800}
+  header h1 .fun{color:var(--accent)}
+  header p{color:var(--muted);font-size:14px;margin:8px 0 0;line-height:1.6}
+  .topbar{display:flex;gap:10px;justify-content:center;margin:18px 0 4px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-size:13px}
+  .stat b{color:var(--gold);font-family:"SF Mono",monospace;font-size:16px}
+  .map{position:relative;margin-top:22px;padding:16px 0}
+  .path{position:absolute;left:50%;top:0;bottom:0;width:3px;background:
+    repeating-linear-gradient(to bottom, var(--border) 0 10px, transparent 10px 18px);transform:translateX(-50%)}
+  .chapter{position:relative;display:flex;align-items:center;gap:18px;margin:14px 0;
+    padding:16px 20px;background:var(--panel);border:1px solid var(--border);
+    border-radius:14px;transition:border-color .2s,transform .15s}
+  .chapter:nth-child(even){flex-direction:row-reverse}
+  .chapter:hover{border-color:var(--accent);transform:translateX(3px)}
+  .chapter.locked{opacity:.5}
+  .chapter .node{width:56px;height:56px;flex:0 0 auto;border-radius:50%;
+    background:var(--panel2);border:2px solid var(--accent);display:flex;align-items:center;
+    justify-content:center;font-size:28px;position:relative;z-index:2}
+  .chapter.locked .node{border-color:var(--border)}
+  .chapter .info{flex:1;min-width:0}
+  .chapter .info h2{font-size:16px;margin:0;font-weight:700}
+  .chapter .info .theme{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .chapter .info .npc{font-size:12px;color:var(--accent);margin-top:5px}
+  .chapter .right{text-align:right;flex:0 0 auto}
+  .chapter .count{font-family:"SF Mono",monospace;font-size:20px;font-weight:700}
+  .chapter .count.done{color:var(--green)}
+  .chapter .mini{width:120px;height:5px;background:var(--panel2);border-radius:3px;margin-top:6px;overflow:hidden}
+  .chapter .mini > div{height:100%;background:var(--gold);width:0;transition:width .4s}
+  .bosstag{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:20px;font-size:11.5px;
+    font-weight:700;background:rgba(239,68,68,.18);color:#ff9b9a;cursor:pointer;transition:background .15s}
+  .bosstag:hover{background:rgba(239,68,68,.35)}
+  .chapter a{color:inherit;text-decoration:none}
+  .cta{display:inline-block;margin-top:20px;padding:12px 26px;border-radius:10px;
+    background:var(--accent);color:#3a2200;font-weight:700;text-decoration:none;font-size:14px}
+  .branch-note{text-align:center;color:var(--muted);font-size:12px;margin-top:14px;line-height:1.6}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="fun">func</span>show · Chapter Map</h1>
+    <p>Follow the yellow brick road — or jump into any region you've unlocked.<br/>Each chapter is a different corner of the odd city. Clear its quests to open the next.</p>
+  </header>
+
+  <div class="topbar">
+    <div class="stat">Quests <b id="totalDone">0</b> / <span id="questTotal">50</span></div>
+    <div class="stat">XP <b id="totalXp">0</b></div>
+    <div class="stat">Methods <b id="totalMethods">2</b></div>
+  </div>
+
+  <div class="map" id="map"><div class="path"></div></div>
+
+  <div style="text-align:center"><a class="cta" href="quest-engine.html">▶ Continue questing</a></div>
+  <p class="branch-note">💡 Branching: you don't have to go in a straight line. Any chapter with quests cleared is open —<br/>revisit old ones to practice, or push ahead to the next. It's a map, not a queue.</p>
+
+  <footer>Built for young learners · Every quest = one real Python idea · funcshow.com</footer>
+</div>
+
+<script>
+const ICONS={rabbit:'🐇',teapot:'🎩',mirror:'🪞',mail:'📬',locker:'🗄️',clock:'🕰️',castle:'🏰'};
+const mapEl=document.getElementById('map');
+const save=JSON.parse(localStorage.getItem('funcplay-quest')||'{}');
+const idx=save.idx||0, xp=save.xp||0, unlocked=save.unlocked||['split','join'];
+
+fetch('./quests.json').then(r=>r.json()).then(d=>{
+  const chapters=d.chapters, quests=d.quests;
+  // per-chapter cleared count (cleared quest id <= idx)
+  chapters.forEach((c,ci)=>{
+    const qs=quests.filter(q=>q.chapter===c.id);
+    const done=qs.filter(q=>q.id<=idx).length;
+    const prevDone=ci===0?50:quests.filter(q=>q.chapter===chapters[ci-1].id&&q.id<=idx).length;
+    const qcount=ci===0?0:quests.filter(q=>q.chapter===chapters[ci-1].id).length;
+    const open=ci===0||prevDone>=qcount;  // previous chapter fully cleared
+    const pct=Math.round(done/qs.length*100);
+    const el=document.createElement('div');
+    el.className = open ? 'chapter' : 'chapter locked';
+    el.innerHTML=`
+      <div class="node">${ICONS[c.icon]||'◆'}</div>
+      <div class="info">
+        <h2>${ci+1}. ${c.name}</h2>
+        <div class="theme">${c.theme}</div>
+        <div class="npc">Guide: ${c.npc}</div>
+      </div>
+      <div class="right">
+        <div class="count${done===qs.length?' done':''}">${open?done+'/'+qs.length:'🔒'}</div>
+        <div class="mini"><div style="width:${open?pct:0}%"></div></div>
+        ${done===qs.length && qs.length>0 ? '<div class="bosstag" data-ch="'+c.id+'">⚔️ Boss</div>' : ''}
+      </div>`;
+    if(open){ el.title='Click to enter this chapter'; el.style.cursor='pointer';
+      el.addEventListener('click',()=>{ localStorage.setItem('funcplay-jump',String(c.id)); location.href='quest-engine.html'; });
+      const bt=el.querySelector('.bosstag');
+      if(bt) bt.addEventListener('click',(ev)=>{
+        ev.stopPropagation();
+        location.href='boss.html';
+      }); }
+    mapEl.appendChild(el);
+  });
+  document.getElementById('totalDone').textContent=idx;
+  const qt=document.getElementById('questTotal'); if(qt) qt.textContent=quests.length;
+  document.getElementById('totalXp').textContent=xp;
+  document.getElementById('totalMethods').textContent=unlocked.length;
+}).catch(e=>{ mapEl.innerHTML+='<p style="text-align:center;color:#93a0b8">Open via local server to load chapters.</p>'; });
+</script>
+</body>
+</html>

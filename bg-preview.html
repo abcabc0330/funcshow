@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>" />
+<title>Background comparison</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif; background:#0a0e16; color:#e6edf7; padding:28px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:#93a3ba; margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .card { border-radius:12px; overflow:hidden; border:1px solid #2b3852; }
+  .swatch { height:150px; position:relative; }
+  .swatch .blk { position:absolute; border-radius:6px; }
+  .meta { padding:12px 14px; background:#161d2b; }
+  .meta b { display:block; font-size:14px; margin-bottom:2px; }
+  .meta span { color:#93a3ba; font-size:12.5px; }
+  .tag { display:inline-block; font-size:11px; padding:2px 7px; border-radius:999px; margin-left:6px; vertical-align:2px; }
+  .tag.now { background:#3a1f28; color:#ff8a8a; }
+  .tag.pick { background:#153a2c; color:#4ade80; }
+</style>
+</head>
+<body>
+<h1>Which background?</h1>
+<p class="sub">Each swatch shows the same three device colours on the candidate background. The dark blocks mimic the floor grid.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const CANDIDATES = [
+  { hex:'#0f1420', name:'Current', note:'luminance 0.7% — almost black', cls:'now' },
+  { hex:'#1a2438', name:'A', note:'luminance 1.8%' },
+  { hex:'#1e2a40', name:'B', note:'luminance 2.3%' },
+  { hex:'#22304a', name:'C', note:'luminance 2.9% — 4x brighter', cls:'pick' },
+  { hex:'#25334d', name:'D', note:'luminance 3.3%' },
+  { hex:'#2a3a55', name:'E', note:'luminance 4.2%' },
+];
+
+const grid = document.getElementById('grid');
+for (const c of CANDIDATES) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="swatch" style="background:${c.hex}">
+      <div class="blk" style="left:24px;top:44px;width:52px;height:52px;background:#e24b4a"></div>
+      <div class="blk" style="left:88px;top:44px;width:52px;height:52px;background:#f59e0b"></div>
+      <div class="blk" style="left:152px;top:44px;width:52px;height:52px;background:#4cc9f0"></div>
+      <div class="blk" style="left:24px;top:110px;width:180px;height:10px;background:#1b2740"></div>
+    </div>
+    <div class="meta">
+      <b>${c.name} <span class="tag ${c.cls||''}">${c.hex}</span></b>
+      <span>${c.note}</span>
+    </div>`;
+  grid.appendChild(card);
+}
+</script>
+</body>
+</html>

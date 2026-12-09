@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Swing Set (list)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--blue:#4cc9f0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row button{flex:1;min-width:50px;padding:10px 0;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-family:"SF Mono",monospace;font-size:14px;
+    font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+  .row button:hover{background:#2a3550}
+  .row button.on{background:var(--accent);color:#3a2200;border-color:transparent}
+  .resultbox{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;
+    font-family:"SF Mono",monospace;font-size:15px;min-height:46px}
+  .resultbox .idx{color:var(--accent)} .resultbox .val{color:var(--green);font-weight:800}
+  button.go{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button.go:hover{filter:brightness(1.08)}
+  button.go:active{transform:scale(.98)}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap}
+  .kw{color:#c792ea}.num{color:#f78c6c}.var{color:#e8edf6}.fn{color:#82aaff}.cm{color:#5c6b82}
+  .status{min-height:42px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🪜 Swing Set · list</h1>
+      <p class="sub">A list is a numbered row of swings. Each seat holds a value. Pick a number to grab what's in that seat — numbering starts at <b>ZERO</b>.</p>
+    </div>
+
+    <div>
+      <div class="label">List contents</div>
+      <div class="wordbox" style="background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:10px;font-family:var(--font-mono);font-size:13px;text-align:center">["apple", "banana", "cherry", "date"]</div>
+    </div>
+
+    <div>
+      <div class="label">Pick index</div>
+      <div class="row" id="idxBtns">
+        <button data-i="0" class="on">0</button>
+        <button data-i="1">1</button>
+        <button data-i="2">2</button>
+        <button data-i="3">3</button>
+      </div>
+    </div>
+
+    <div class="resultbox" id="result">swings[<span class="idx">0</span>] → <span class="val">"apple"</span></div>
+
+    <button class="go" id="btnGo">Grab it!</button>
+    <button class="ghost" id="btnReset">Reset</button>
+
+    <div class="status" id="status">Pick an index, then grab the value from that swing.</div>
+
+    <div>
+    <div class="flow" data-origin="4 items" data-func="index [2]" data-code="swings[2]"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code">swings = ["apple", "banana", "cherry", "date"]
+
+swings[0]</div>
+    </div>
+
+    <p class="sub">💡 <b>swings[0]</b> is the <b>first</b> swing — "apple". Lists count from zero, just like the Ferris wheel cabins.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="list"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const ITEMS=['apple','banana','cherry','date'];
+const COLORS=[0x4cc9f0,0x9b6bd6,0xff8fab,0x22c55e];
+let idx=0,running=false;
+
+const stage=document.getElementById('stage');
+const resultEl=document.getElementById('result');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const btnGo=document.getElementById('btnGo'),btnReset=document.getElementById('btnReset');
+function syncUI(){
+  resultEl.innerHTML=`swings[<span class="idx">${idx}</span>] → <span class="val">"${ITEMS[idx]}"</span>`;
+  codeEl.textContent=`swings = ["apple", "banana", "cherry", "date"]\n\nswings[${idx}]`;
+}
+document.querySelectorAll('#idxBtns button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#idxBtns button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');idx=+b.dataset.i;syncUI();
+    statusEl.textContent=`Index ${idx} selected — grab the value on that swing.`;
+  });
+});
+syncUI();
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,26,48);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,100);
+camera.position.set(0,6,15);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2.5,0);controls.enableDamping=true;
+controls.minDistance=8;controls.maxDistance=30;controls.maxPolarAngle=Math.PI/2.05;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,2.5,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(6,12,9);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// top bar (the frame the swings hang from)
+const bar=new THREE.Mesh(new THREE.BoxGeometry(13,0.3,0.4),new THREE.MeshStandardMaterial({color:0x8892a4,metalness:.5,roughness:.4}));
+bar.position.set(0,5.2,0);scene.add(bar);
+for(const sx of[-6,6]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,5.2,10),new THREE.MeshStandardMaterial({color:0x3a4763,metalness:.4}));
+  post.position.set(sx,2.6,0);scene.add(post);
+}
+
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.font='bold 46px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(1.9,0.7,1);return sp;
+}
+
+// 4 swings hanging from the bar
+const swings=[];
+const SPACING=3.0,START=-(ITEMS.length-1)*SPACING/2;
+ITEMS.forEach((item,i)=>{
+  const pivot=new THREE.Group();pivot.position.set(START+i*SPACING,5.15,0);
+  // two chains
+  for(const z of[-0.5,0.5]){
+    const chain=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,3.0,6),new THREE.MeshStandardMaterial({color:0x8892a4,metalness:.6}));
+    chain.position.set(0,-1.5,z);pivot.add(chain);
+  }
+  // seat = a colored box holding the value
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.35,1.2),new THREE.MeshStandardMaterial({color:COLORS[i],roughness:.5}));
+  seat.position.y=-3.1;pivot.add(seat);
+  // index tag on seat
+  const tag=makeLabel(String(i),'#3a2200');tag.position.set(0,-3.1,0.65);tag.scale.set(0.9,0.5,1);pivot.add(tag);
+  // value label above
+  const valLab=makeLabel(item,'#'+COLORS[i].toString(16).padStart(6,'0'));
+  valLab.position.set(0,-2.3,0);valLab.scale.set(1.6,0.6,1);pivot.add(valLab);
+  scene.add(pivot);
+  swings.push({pivot,seat,valLab,item});
+});
+
+// highlight which index is selected
+function markSelected(){
+  swings.forEach((s,i)=>{
+    s.seat.material.emissive.setHex(i===idx?0xf59e0b:0x000000);
+    s.seat.material.emissiveIntensity=i===idx?0.6:0;
+  });
+}
+markSelected();
+document.querySelectorAll('#idxBtns button').forEach(b=>b.addEventListener('click',markSelected));
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function swingMotion(pivot){
+  return new Promise(res=>{
+    const t0=performance.now(),dur=1900;
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur);
+      pivot.rotation.z=Math.sin(p*Math.PI*3)*0.45*(1-p); // damped swings
+      if(p<1)requestAnimationFrame(st);else{pivot.rotation.z=0;res();}
+    })(performance.now());
+  });
+}
+
+async function go(){
+  SFX.tick();
+  if(running)return;running=true;btnGo.disabled=true;
+  statusEl.textContent=`Swing number ${idx} is moving…`;
+  await swingMotion(swings[idx].pivot);
+  resultEl.innerHTML=`swings[<span class="idx">${idx}</span>] → <span class="val">"${ITEMS[idx]}"</span>`;
+  statusEl.textContent=`Grabbed "${ITEMS[idx]}" from swing ${idx}. The number went straight to the right seat.`;
+  SFX.chime();
+  FlowPanel.result('"'+ITEMS[idx]+'"');
+  btnGo.disabled=false;running=false;
+}
+function reset(){
+  if(running)return;
+  swings.forEach(s=>s.pivot.rotation.z=0);
+  statusEl.textContent='Pick an index, then grab the value from that swing.';
+}
+btnGo.addEventListener('click',go);
+btnReset.addEventListener('click',reset);
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

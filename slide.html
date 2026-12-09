@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Slide (function)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--blue:#4cc9f0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;align-items:center;gap:10px}
+  .row input[type=range]{flex:1}
+  .row .val{font-family:"SF Mono",monospace;font-size:22px;font-weight:700;min-width:34px;text-align:center;color:var(--blue)}
+  .resultbox{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;
+    font-family:"SF Mono",monospace}
+  .resultbox .from{color:var(--blue);font-size:15px}
+  .resultbox .arrow{color:var(--muted);margin:0 8px}
+  .resultbox .to{color:var(--green);font-size:20px;font-weight:800}
+  button{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:13px;line-height:1.8;white-space:pre}
+  .kw{color:#c792ea}.num{color:#f78c6c}.var{color:#e8edf6}.fn{color:#82aaff}.cm{color:#5c6b82}
+  .status{min-height:42px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🛝 Slide · function</h1>
+      <p class="sub">A function is a fixed ride. A number goes in at the <b>top</b> (the argument), gets changed on the way down, and a new number comes out at the <b>bottom</b> (the return value).</p>
+    </div>
+
+    <div>
+      <div class="label">Input number x</div>
+      <div class="row"><input type="range" id="xRange" min="1" max="9" value="4" /><span class="val" id="xVal">4</span></div>
+    </div>
+
+    <div class="resultbox">
+      <span class="from" id="fromTxt">x = 4</span>
+      <span class="arrow">→ ×2 →</span>
+      <span class="to" id="toTxt">8</span>
+    </div>
+
+    <button id="btnGo">Send it down the slide!</button>
+    <button class="ghost" id="btnReset">Reset</button>
+
+    <div class="status" id="status">Change x, then send the ball down the slide.</div>
+
+    <div>
+    <div class="flow" data-origin="x = 4" data-func="double(x)" data-code="def double(x): return x * 2"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code"><span class="kw">def</span> <span class="fn">double</span>(<span class="var">x</span>):
+    <span class="kw">return</span> <span class="var">x</span> * <span class="num">2</span>
+
+result = <span class="fn">double</span>(<span class="num">4</span>)  <span class="cm"># → 8</span></div>
+    </div>
+
+    <p class="sub">💡 This is what <b>func</b> in funcshow means: a little machine that takes an input and hands back an output.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="func" data-vars="double"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.getElementById('stage');
+const xRange=document.getElementById('xRange'),xVal=document.getElementById('xVal');
+const fromTxt=document.getElementById('fromTxt'),toTxt=document.getElementById('toTxt');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const btnGo=document.getElementById('btnGo'),btnReset=document.getElementById('btnReset');
+let x=4, running=false;
+
+function syncUI(){
+  xVal.textContent=x;fromTxt.textContent=`x = ${x}`;toTxt.textContent=String(x*2);
+  codeEl.innerHTML=`<span class="kw">def</span> <span class="fn">double</span>(<span class="var">x</span>):\n    <span class="kw">return</span> <span class="var">x</span> * <span class="num">2</span>\n\nresult = <span class="fn">double</span>(<span class="num">${x}</span>)  <span class="cm"># → ${x*2}</span>`;
+}
+xRange.addEventListener('input',e=>{x=+e.target.value;syncUI();});
+syncUI();
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,26,48);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,100);
+camera.position.set(0,9,19);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,3,0);controls.enableDamping=true;
+controls.minDistance=8;controls.maxDistance=30;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,3,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(6,12,9);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// slide structure: high platform on left, ramp down to right, landing pad
+const matMetal=new THREE.MeshStandardMaterial({color:0x8892a4,roughness:.5,metalness:.4});
+const matFrame=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.5});
+// platform (left, high)
+const platform=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.3,2.4),matMetal);
+platform.position.set(-5.5,6.5,0);scene.add(platform);
+for(const lx of[-6.8,-4.2]) for(const lz of[-1,1]){
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,6.5,10),matFrame);
+  leg.position.set(lx,3.25,lz);scene.add(leg);
+}
+// ramp: a tilted box from (-4,6.4) down to (4,1.0)
+const ramp=new THREE.Group();
+const slope=Math.atan2(5.4,8);
+const rampSurf=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(8,5.4),0.18,2.0),matMetal);
+rampSurf.rotation.z=-slope;ramp.add(rampSurf);
+// side rails of the slide
+for(const z of[-1.05,1.05]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(8,5.4),0.35,0.14),matFrame);
+  rail.rotation.z=-slope;rail.position.z=z;rail.position.y=0.25;ramp.add(rail);
+}
+ramp.position.set(0,3.7,0);scene.add(ramp);
+// landing pad (right, low)
+const landing=new THREE.Mesh(new THREE.BoxGeometry(3,0.3,2.4),new THREE.MeshStandardMaterial({color:0x22c55e,roughness:.6}));
+landing.position.set(5.5,0.8,0);scene.add(landing);
+const landingLabel=makeLabel('return','#22c55e');landingLabel.position.set(5.5,2.2,0);scene.add(landingLabel);
+
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.font='bold 52px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(2.2,0.8,1);return sp;
+}
+const topLabel=makeLabel('argument','#4cc9f0');topLabel.position.set(-5.5,8.4,0);scene.add(topLabel);
+const multLabel=makeLabel('× 2','#f59e0b');multLabel.position.set(0,5.4,0);scene.add(multLabel);
+
+// the ball (starts on platform)
+const ballMat=new THREE.MeshStandardMaterial({color:0x4cc9f0,emissive:0x1d6f86,emissiveIntensity:.6,roughness:.3});
+const ball=new THREE.Mesh(new THREE.SphereGeometry(0.55,26,20),ballMat);
+ball.position.set(-5.5,7.2,0);scene.add(ball);
+const ballLabel=makeLabel('4','#ffffff');ballLabel.position.y=1.1;ballLabel.scale.set(1.1,0.8,1);ball.add(ballLabel);
+function setBallLabel(t){ ballLabel.material.map.dispose(); ballLabel.material.map=makeLabel(t,'#ffffff').material.map; }
+setBallLabel(String(x));
+
+// path along the slide: platform top -> ramp points -> landing
+function slidePath(){
+  return [
+    new THREE.Vector3(-5.5,7.2,0),
+    new THREE.Vector3(-3.8,5.4,0),
+    new THREE.Vector3(0,3.4,0),
+    new THREE.Vector3(3.8,1.6,0),
+    new THREE.Vector3(5.5,1.5,0)
+  ];
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function runPath(points,dur,onMid){
+  return new Promise(res=>{
+    const t0=performance.now();let midFired=false;
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=p*p*(3-2*p);
+      const seg=p*(points.length-1),i=Math.min(Math.floor(seg),points.length-2),f=seg-i;
+      ball.position.lerpVectors(points[i],points[i+1],f);
+      if(!midFired&&p>0.5){midFired=true;onMid&&onMid();}
+      if(p<1)requestAnimationFrame(st);else res();
+    })(performance.now());
+  });
+}
+
+async function go(){
+  SFX.tick();
+  if(running)return;running=true;btnGo.disabled=true;
+  ball.position.set(-5.5,7.2,0);setBallLabel(String(x));
+  ballMat.color.setHex(0x4cc9f0);
+  statusEl.textContent=`x = ${x} enters at the top of the slide.`;
+  await sleep(1000);
+  statusEl.textContent='Sliding down… about to pass the ×2 machine.';
+  await runPath(slidePath(),2200,()=>{
+    // mid-slide: transform blue -> green, number doubles
+    ballMat.color.setHex(0x22c55e);
+    setBallLabel(String(x*2));
+    const t0=performance.now();
+    (function flash(now){const p=Math.min(1,(now-t0)/850);
+      ballMat.emissiveIntensity=0.6+Math.sin(p*Math.PI)*1.2;
+      if(p<1)requestAnimationFrame(flash);})(performance.now());
+    statusEl.textContent=`×2 applied! The ball turns into ${x*2}.`;
+  });
+  statusEl.textContent=`Out at the bottom: return ${x*2}. One in, one out — that's a function.`;
+  SFX.chime();
+  FlowPanel.result(String(x*2));
+  btnGo.disabled=false;running=false;
+}
+function reset(){
+  if(running)return;
+  ball.position.set(-5.5,7.2,0);ballMat.color.setHex(0x4cc9f0);setBallLabel(String(x));
+  statusEl.textContent='Change x, then send the ball down the slide.';
+}
+btnGo.addEventListener('click',go);
+btnReset.addEventListener('click',reset);
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

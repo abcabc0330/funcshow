@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · The Machine</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;
+    --blue:#4cc9f0;--red:#ef4444;--gold:#ffd166;--purple:#9b6bd6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);min-height:100%;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:22px 20px 60px}
+  a.back{color:var(--muted);font-size:12.5px;text-decoration:none}
+  a.back:hover{color:var(--accent)}
+  h1{font-size:24px;margin:10px 0 4px;font-weight:800}
+  h1 .fun{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 16px}
+
+  .picker{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .picker select{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:9px 12px;color:var(--text);font-size:13px;font-family:"SF Mono",monospace;
+    min-width:220px;outline:none}
+  .picker select:focus{border-color:var(--accent)}
+  .chip{font-size:11px;padding:4px 9px;border-radius:20px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--muted);font-family:"SF Mono",monospace}
+
+  /* ---- the machine ---- */
+  .machine{background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    padding:18px;margin-bottom:14px}
+  .stage{display:flex;align-items:center;justify-content:center;gap:14px;
+    padding:16px 8px;min-height:110px}
+  .box{background:#0b1018;border:2px solid var(--blue);border-radius:10px;
+    padding:11px 15px;font-family:"SF Mono",monospace;font-size:13px;color:var(--blue);
+    max-width:250px;word-break:break-all;text-align:center;line-height:1.45;
+    transition:transform .25s,border-color .25s,opacity .25s}
+  .box.working{border-color:var(--accent);color:var(--gold);transform:scale(1.04)}
+  .box.out{border-color:var(--green);color:var(--green);font-weight:800}
+  .box.err{border-color:var(--red);color:var(--red)}
+  .gear{font-size:30px;line-height:1;transition:transform .3s}
+  .gear.spin{animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .arrow{color:var(--muted);font-size:18px}
+
+  /* ---- three-line panel ---- */
+  .flow{background:#0b1018;border:1px solid var(--border);border-radius:8px;
+    padding:11px 13px;font-family:"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.75}
+  .frow{display:flex;gap:9px;align-items:baseline}
+  .fk{flex:0 0 48px;color:var(--muted);text-transform:uppercase;font-size:9.5px;letter-spacing:.06em}
+  .fv{flex:1;min-width:0;word-break:break-word}
+  .fv.origin{color:var(--blue)}
+  .fv.func{color:var(--accent)}
+  .fv.code{color:#c3e88d}
+  .fres{max-height:0;opacity:0;overflow:hidden;
+    transition:max-height .45s ease,opacity .45s ease,margin .45s ease,padding .45s ease;
+    border-top:1px dashed var(--border);margin-top:0;padding-top:0}
+  .fres.show{max-height:160px;opacity:1;margin-top:9px;padding-top:9px}
+  .fres .fk{color:var(--green)}
+  .fres .fv{color:var(--green);font-weight:800;font-size:14px}
+
+  /* ---- inputs ---- */
+  .inputs{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 12px}
+  .inp{display:flex;flex-direction:column;gap:3px;flex:1 1 180px;min-width:0}
+  .inp label{font-size:10px;color:var(--muted);font-family:"SF Mono",monospace;letter-spacing:.03em}
+  .inp input{background:#0b1018;border:1px solid var(--border);border-radius:7px;
+    padding:8px 10px;color:var(--text);font-family:"SF Mono",monospace;font-size:12.5px;outline:none}
+  .inp input:focus{border-color:var(--accent)}
+
+  .actions{display:flex;gap:9px;flex-wrap:wrap}
+  button{background:var(--accent);border:none;border-radius:9px;padding:12px 20px;
+    color:#3a2200;font-size:14px;font-weight:800;cursor:pointer;transition:transform .1s,filter .2s}
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border);font-weight:600}
+  .note{font-size:11.5px;color:var(--muted);margin-top:11px;line-height:1.6}
+  .note b{color:var(--text)}
+  .errbox{display:none;margin-top:10px;background:rgba(239,68,68,.10);
+    border:1px solid rgba(239,68,68,.4);border-radius:8px;padding:10px 12px;
+    font-family:"SF Mono",monospace;font-size:12px;color:#ff9b9a;line-height:1.6;white-space:pre-wrap}
+  .errbox.show{display:block}
+  .boot{font-size:11.5px;color:var(--muted);margin-top:8px;font-family:"SF Mono",monospace}
+  .boot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--muted);margin-right:5px;vertical-align:middle}
+  .boot.on .dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+  .boot.load .dot{background:var(--accent);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .grid125{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;margin-top:8px}
+  .mini{border:1px solid var(--border);background:#131a28;border-radius:6px;padding:5px 2px;
+    text-align:center;cursor:pointer;transition:all .15s}
+  .mini:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .mini.cur{border-color:var(--accent);background:rgba(245,158,11,.18)}
+  .mini .mi{font-size:14px;line-height:1.1;display:block}
+  .mini .mn{font-family:"SF Mono",monospace;font-size:7.5px;color:var(--muted);
+    display:block;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mini.cur .mn{color:var(--gold)}
+  h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;
+    margin:26px 0 8px;font-weight:700}
+</style>
+<script type="module">
+// sfx.js sets window.SFX; this classic-script page reads it inside its
+// event handlers, which only fire after the module has loaded.
+import './sfx.js';
+</script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="quest-engine.html">← Quest Engine</a>
+  <h1><span class="fun">func</span>show · The Machine</h1>
+  <p class="sub">Pick any of the 125 things Python can do. Put your own value in, run it, and watch the real result come out. Nothing is faked — the code runs for real.</p>
+
+  <div class="picker">
+    <select id="sel"></select>
+    <span class="chip" id="kind">—</span>
+    <span class="chip" id="onType">—</span>
+  </div>
+
+  <div class="machine">
+    <div class="stage">
+      <div class="box" id="inBox">—</div>
+      <div class="arrow">→</div>
+      <div class="gear" id="gear">⚙️</div>
+      <div class="arrow">→</div>
+      <div class="box out" id="outBox">?</div>
+    </div>
+
+    <div class="flow" id="flow">
+      <div class="frow"><span class="fk">origin</span><span class="fv origin" id="fOrigin">—</span></div>
+      <div class="frow"><span class="fk">func</span><span class="fv func" id="fFunc">—</span></div>
+      <div class="frow"><span class="fk">code</span><span class="fv code" id="fCode">—</span></div>
+      <div class="fres" id="fRes"><div class="frow"><span class="fk">result</span><span class="fv" id="fVal"></span></div></div>
+    </div>
+
+    <div class="inputs" id="inputs"></div>
+
+    <div class="actions">
+      <button id="run">Run it</button>
+      <button class="ghost" id="reset">Reset values</button>
+      <button class="ghost" id="rand">Surprise me</button>
+    </div>
+
+    <div class="errbox" id="errbox"></div>
+    <div class="boot" id="boot"><span class="dot"></span><span id="bootTxt">Python not loaded yet — it loads the first time you run something</span></div>
+  </div>
+
+  <h2>All 125 — click to load</h2>
+  <div class="grid125" id="all"></div>
+
+  <p class="note">
+    <b>What this page does:</b> it runs your code in a real Python interpreter inside the browser.
+    That's why you can change <code>3</code> to <code>99</code> and the result really changes.
+    The first run downloads about 10&nbsp;MB of Python once, then it's instant.
+  </p>
+</div>
+
+<script src="machinedata.js"></script>
+<script>
+const CAPS = window.MACHINE;
+const byName = {};
+CAPS.forEach(c => byName[c.n] = c);
+
+const $ = id => document.getElementById(id);
+const sel=$('sel'), kind=$('kind'), onType=$('onType'),
+      inBox=$('inBox'), outBox=$('outBox'), gear=$('gear'),
+      fOrigin=$('fOrigin'), fFunc=$('fFunc'), fCode=$('fCode'),
+      fRes=$('fRes'), fVal=$('fVal'),
+      inputs=$('inputs'), errbox=$('errbox'),
+      boot=$('boot'), bootTxt=$('bootTxt');
+
+let cur = null;          // current capability record
+let values = {};         // editable field values
+let pyodide = null;      // interpreter instance
+let booting = false;
+
+// ---------- dropdown ----------
+function fillSelect(){
+  const tools = CAPS.filter(c=>c.c==='builtin').sort((a,b)=>a.n.localeCompare(b.n));
+  const meths = CAPS.filter(c=>c.c==='method').sort((a,b)=>a.n.localeCompare(b.n));
+  const g1=document.createElement('optgroup'); g1.label='Built-in functions (36)';
+  tools.forEach(c=>{ const o=document.createElement('option'); o.value=c.n; o.textContent=c.n; g1.appendChild(o); });
+  const g2=document.createElement('optgroup'); g2.label='Methods on types (89)';
+  meths.forEach(c=>{ const o=document.createElement('option'); o.value=c.n; o.textContent=c.n; g2.appendChild(o); });
+  sel.appendChild(g1); sel.appendChild(g2);
+}
+
+// ---------- grid of all 125 ----------
+function fillGrid(){
+  const g=$('all');
+  CAPS.slice().sort((a,b)=>a.n.localeCompare(b.n)).forEach(c=>{
+    const d=document.createElement('div');
+    d.className='mini'; d.dataset.n=c.n;
+    d.innerHTML=`<span class="mi">${c.i}</span><span class="mn">${c.n}</span>`;
+    d.onclick=()=>{ sel.value=c.n; load(c.n); };
+    g.appendChild(d);
+  });
+}
+
+// ---------- load a capability ----------
+function load(name){
+  cur = byName[name];
+  values = Object.assign({}, cur.vars);
+  kind.textContent = cur.c==='builtin' ? 'built-in function' : 'method';
+  onType.textContent = cur.c==='builtin' ? 'works on a value' : 'on a '+cur.t;
+
+  // inputs: one per editable field, in the order they appear in args
+  inputs.innerHTML='';
+  const used=new Set();
+  cur.a.forEach((arg,i)=>{
+    const key = cur.f[i];
+    if(key && cur.vars[key] !== undefined) addInput(key, cur.vars[key]);
+  });
+
+  // boxes + three-line panel
+  inBox.textContent = cur.a[0];
+  inBox.className = 'box';
+  outBox.textContent = '?';
+  outBox.className = 'box out';
+  fRes.classList.remove('show');
+  errbox.classList.remove('show');
+  fOrigin.textContent = cur.a[0];
+  fFunc.textContent = cur.c==='builtin' ? cur.n+'()' : '.'+cur.n+'()';
+  fCode.textContent = cur.ex;
+
+  document.querySelectorAll('.mini').forEach(m=>m.classList.toggle('cur', m.dataset.n===name));
+}
+
+function addInput(key, val){
+  const wrap=document.createElement('div'); wrap.className='inp';
+  const lab=document.createElement('label'); lab.textContent=key;
+  const inp=document.createElement('input'); inp.value=val; inp.dataset.k=key;
+  inp.addEventListener('input', ()=>{
+    values[key]=inp.value;
+    // live-update origin + code so the change is visible before running
+    const a = buildArgs();
+    fOrigin.textContent = a[0] || '—';
+    inBox.textContent = a[0] || '—';
+    fCode.textContent = buildExpr();
+    outBox.textContent = '?';
+    outBox.className = 'box out';
+    fRes.classList.remove('show');
+    errbox.classList.remove('show');
+  });
+  wrap.appendChild(lab); wrap.appendChild(inp);
+  inputs.appendChild(wrap);
+}
+
+// substitute the editable fields back into the args list
+function buildArgs(){
+  // positional binding: cur.f[i] names the editable field for arg i (null = fixed)
+  return cur.a.map((arg,i)=>{
+    const k = cur.f[i];
+    return (k && values[k] !== undefined) ? values[k] : arg;
+  });
+}
+
+// rebuild the python expression from current args (mirrors how the data was made)
+const SPECIAL = {
+  format:    a => `${a[0]}.format(${a.slice(1).join(', ')})`,
+  maketrans: a => `str.maketrans(${a.join(', ')})`,
+  fromkeys:  a => `dict.fromkeys(${a.join(', ')})`,
+  from_number: a => `float.from_number(${a[0]})`,
+  from_bytes:  a => `int.from_bytes(${a.join(', ')})`,
+  fromhex:     a => `bytes.fromhex(${a[0]})`,
+};
+const WRAP = { map:1, filter:1, enumerate:1, zip:1, iter:1, reversed:1 };
+
+function buildExpr(){
+  const a = buildArgs();
+  if(SPECIAL[cur.n]) return SPECIAL[cur.n](a);
+  if(cur.c === 'builtin'){
+    const base = `${cur.n}(${a.join(', ')})`;
+    if(WRAP[cur.n]) return `list(${base})`;
+    if(cur.n === 'dict') return `dict(${a[0]})`;
+    if(cur.n === 'hash') return `hash(${a[0]}) % 1000`;
+    return base;
+  }
+  const [obj, ...rest] = a;
+  if(['numerator','denominator','real','imag'].includes(cur.n)) return `(${obj}).${cur.n}`;
+  return `(${obj}).${cur.n}(${rest.join(', ')})`;
+}
+
+// ---------- pyodide ----------
+async function ensurePython(){
+  if(pyodide) return pyodide;
+  if(booting){
+    while(booting) await new Promise(r=>setTimeout(r,120));
+    return pyodide;
+  }
+  booting = true;
+  boot.className='boot load';
+  bootTxt.textContent='Warming up the machine…';
+  try{
+    const s=document.createElement('script');
+    s.src='pyodide/pyodide.js';
+    await new Promise((res,rej)=>{ s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    pyodide = await window.loadPyodide({ indexURL:'pyodide/' });
+  }catch(err){
+    bootTxt.textContent='Local copy unavailable — fetching from the CDN…';
+    if(!window.loadPyodide){
+      const s2=document.createElement('script');
+      s2.src='https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js';
+      await new Promise((res,rej)=>{ s2.onload=res; s2.onerror=rej; document.head.appendChild(s2); });
+    }
+    pyodide = await window.loadPyodide({ indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/' });
+  }
+  booting = false;
+  boot.className='boot on';
+  bootTxt.textContent='Python ready — every run below is real';
+  return pyodide;
+}
+
+async function run(){
+  if(!cur) return;
+  $('run').disabled = true;
+  errbox.classList.remove('show');
+  fRes.classList.remove('show');
+  outBox.textContent='…';
+  outBox.className='box';
+  gear.classList.add('spin');
+  inBox.classList.add('working');
+  inBox.textContent = buildArgs()[0];
+
+  try{
+    const py = await ensurePython();
+    const expr = buildExpr();
+    fCode.textContent = expr;
+
+    // run the expression for real, inside Python
+    const out = await py.runPythonAsync(`
+import json
+_r = {'ok': True, 'val': '', 'err': '', 'type': ''}
+try:
+    _v = eval(${JSON.stringify(expr)})
+    _s = repr(_v)
+    _r['val'] = _s[:400] + ('...' if len(_s) > 400 else '')
+except Exception as _e:
+    _r['ok'] = False
+    _r['type'] = type(_e).__name__
+    _r['err'] = str(_e)
+json.dumps(_r)
+`);
+    const res = JSON.parse(out);
+    await new Promise(r=>setTimeout(r,420));   // let the gear turn
+
+    if(!res.ok){
+      outBox.textContent = '✗ ' + res.type;
+      outBox.className = 'box err';
+      errbox.innerHTML = '<b>' + res.type + '</b><br>' + esc(res.err);
+      errbox.classList.add('show');
+      if (window.SFX) window.SFX.buzz();
+    } else {
+      outBox.textContent = res.val;
+      outBox.className = 'box out';
+      fVal.textContent = res.val;
+      fRes.classList.add('show');
+      if (window.SFX) window.SFX.chime();
+    }
+  }catch(e){
+    outBox.textContent='✗ offline';
+    outBox.className='box err';
+    errbox.textContent = 'Could not load Python: '+e.message;
+    errbox.classList.add('show');
+  }finally{
+    gear.classList.remove('spin');
+    inBox.classList.remove('working');
+    $('run').disabled=false;
+  }
+}
+
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+// ---------- events ----------
+sel.addEventListener('change', ()=>load(sel.value));
+$('run').addEventListener('click', run);
+$('reset').addEventListener('click', ()=>load(cur.n));
+$('rand').addEventListener('click', ()=>{
+  if (window.SFX) window.SFX.tick();
+  const c = CAPS[Math.floor(Math.random()*CAPS.length)];
+  sel.value=c.n; load(c.n);
+});
+
+// ---------- boot ----------
+fillSelect();
+fillGrid();
+const start = new URLSearchParams(location.search).get('f');
+if(start && byName[start]){ sel.value=start; load(start); }
+else { sel.value='split'; load('split'); }
+</script>
+</body>
+</html>

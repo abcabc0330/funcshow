@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Sorting Line (match/case)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;gap:8px}
+  .tally{display:flex;flex-direction:column;gap:6px}
+  .tally .tr{display:flex;align-items:center;gap:9px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:8px;padding:7px 10px}
+  .tally .dot{width:15px;height:15px;border-radius:4px;flex:0 0 auto}
+  .tally .nm{font-family:"SF Mono",Menlo,monospace;font-size:12.5px;flex:1}
+  .tally .ct{font-family:"SF Mono",Menlo,monospace;font-size:14px;font-weight:700;
+    color:var(--accent);min-width:2ch;text-align:right}
+  button.go{width:100%;padding:11px;border-radius:8px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.85;white-space:pre}
+  .line{display:block;padding:1px 6px;border-radius:4px;transition:background .2s,opacity .2s;opacity:.45}
+  .line.active{background:rgba(245,158,11,.22);opacity:1}
+  .kw{color:#c792ea}.str{color:#c3e88d}.cm{color:#5c6b82}
+  .status{min-height:40px;font-size:13px;color:var(--muted);line-height:1.5}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>📦 Sorting Line · match/case</h1>
+      <p class="sub">20 boxes ride the belt. The <b>checker</b> reads each one and drops it into the <b>one bin that matches</b> its colour. Purple has no <code>case</code> of its own, so it falls through to <code>case _</code>.</p>
+    </div>
+
+    <div>
+      <div class="label">Sorted so far</div>
+      <div class="tally" id="tally"></div>
+    </div>
+
+    <button class="go" id="btnGo">Run the line</button>
+    <button class="ghost" id="btnReset">Reset</button>
+
+    <div class="status" id="status">Press Run — boxes feed in one at a time and each finds its bin.</div>
+
+    <div>
+    <div class="flow" data-origin="box on the belt" data-func="match / case" data-code="match box.colour:  case &quot;red&quot;: …"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code">
+<span class="line" id="L0"><span class="kw">match</span> box.colour:</span>
+<span class="line" id="L1">    <span class="kw">case</span> <span class="str">"red"</span>:   <span class="cm"># red bin</span></span>
+<span class="line" id="L2">    <span class="kw">case</span> <span class="str">"green"</span>: <span class="cm"># green bin</span></span>
+<span class="line" id="L3">    <span class="kw">case</span> <span class="str">"blue"</span>:  <span class="cm"># blue bin</span></span>
+<span class="line" id="L4">    <span class="kw">case</span> _:      <span class="cm"># default bin</span></span>
+      </div>
+    </div>
+
+    <p class="sub">💡 ⚠️ This is <b>not</b> a traffic light! A light cycles red→green→amber in order.
+      <b>match/case picks the one bin that equals the value</b> — no order, no cycling.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="match-case" data-vars="red,green,blue,_"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.getElementById('stage');
+const statusEl=document.getElementById('status');
+const btnGo=document.getElementById('btnGo');
+const btnReset=document.getElementById('btnReset');
+const tallyEl=document.getElementById('tally');
+const lines=[0,1,2,3,4].map(i=>document.getElementById('L'+i));
+let running=false;
+
+function setLine(i){lines.forEach((l,x)=>l.classList.toggle('active',x===i));}
+function clearLines(){lines.forEach(l=>l.classList.remove('active'));}
+
+// ---------- the four bins ----------
+// red / green / blue each have their own `case`. Purple is the catch-all:
+// it has no case of its own, so it lands in `case _`. That is the lesson.
+const KINDS=[
+  {v:'red',    color:0xef4444, css:'#ef4444', label:'"red"'},
+  {v:'green',  color:0x22c55e, css:'#22c55e', label:'"green"'},
+  {v:'blue',   color:0x4cc9f0, css:'#4cc9f0', label:'"blue"'},
+  {v:'_',      color:0x9b6bd6, css:'#9b6bd6', label:'case _'},
+];
+const COUNTS={red:0,green:0,blue:0,_:0};
+
+function renderTally(){
+  tallyEl.innerHTML=KINDS.map(k=>
+    `<div class="tr"><span class="dot" style="background:${k.css}"></span>`+
+    `<span class="nm">${k.v==='_'?'<span style="color:#93a0b8">case _ (default)</span>':k.label}</span>`+
+    `<span class="ct">${COUNTS[k.v]}</span></div>`
+  ).join('');
+}
+renderTally();
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,30,54);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,120);
+camera.position.set(12,13,17);
+
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.minDistance=8;controls.maxDistance=40;controls.maxPolarAngle=Math.PI/2.05;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.35));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(8,16,10);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// ---------- conveyor belt ----------
+// Runs along X. Boxes feed from the left, cross the belt, and reach the
+// checker at the right end, where they divert down into a floor bin.
+const BELT_Y=1.0;          // top surface of the belt
+const BELT_W=1.5;          // width across Z
+const BELT_X0=-9, BELT_X1=4;
+const BELT_LEN=BELT_X1-BELT_X0;
+const BELT_CX=(BELT_X0+BELT_X1)/2;
+
+const M={
+  frame:new THREE.MeshStandardMaterial({color:0x46587a,roughness:.55,metalness:.3}),
+  frameEdge:new THREE.MeshStandardMaterial({color:0x6b82a8,roughness:.45,metalness:.35}),
+  belt:new THREE.MeshStandardMaterial({color:0x243046,roughness:.85}),
+  roller:new THREE.MeshStandardMaterial({color:0x8aa0c4,roughness:.35,metalness:.6}),
+  steel:new THREE.MeshStandardMaterial({color:0x8a97ad,roughness:.4,metalness:.5}),
+  checker:new THREE.MeshStandardMaterial({color:0x3a4a66,roughness:.5,metalness:.35}),
+  scanLens:new THREE.MeshStandardMaterial({color:0x0e1626,emissive:0x4cc9f0,emissiveIntensity:.6}),
+};
+const beltGroup=new THREE.Group(); scene.add(beltGroup);
+
+// deck
+const deck=new THREE.Mesh(new THREE.BoxGeometry(BELT_LEN,BELT_W,0.18),M.belt);
+deck.rotation.x=Math.PI/2; deck.position.set(BELT_CX,BELT_Y-0.09,0); beltGroup.add(deck);
+// side rails
+[-1,1].forEach(s=>{
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(BELT_LEN,0.28,0.1),M.frame);
+  rail.position.set(BELT_CX,BELT_Y+0.05,s*(BELT_W/2+0.05)); beltGroup.add(rail);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(BELT_LEN,0.06,0.16),M.frameEdge);
+  top.position.set(BELT_CX,BELT_Y+0.20,s*(BELT_W/2+0.05)); beltGroup.add(top);
+});
+// rollers peeking under the deck at both ends
+[BELT_X0,BELT_X1].forEach(rx=>{
+  const r=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,BELT_W+0.2,20),M.roller);
+  r.rotation.x=Math.PI/2; r.position.set(rx,BELT_Y-0.18,0); beltGroup.add(r);
+});
+// legs
+for(let x=BELT_X0+1;x<BELT_X1;x+=3){
+  [-1,1].forEach(s=>{
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(0.12,BELT_Y-0.3,0.12),M.frame);
+    leg.position.set(x,(BELT_Y-0.3)/2,s*(BELT_W/2-0.1)); beltGroup.add(leg);
+  });
+}
+
+// ---------- the checker (inspection arch) ----------
+// An arch straddles the belt at the right end. A sensor head hangs from the
+// crossbeam and flashes the box's colour as it reads it. This is the
+// `match box.colour:` moment made physical.
+const CHECK_X=3.0;
+const checker=new THREE.Group(); checker.position.set(CHECK_X,0,0); scene.add(checker);
+[-1,1].forEach(s=>{
+  const post=new THREE.Mesh(new THREE.BoxGeometry(0.22,2.7,0.22),M.checker);
+  post.position.set(0,1.35,s*(BELT_W/2+0.35)); checker.add(post);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.12,0.5),M.frameEdge);
+  foot.position.set(0,0.06,s*(BELT_W/2+0.35)); checker.add(foot);
+});
+const beam=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.26,BELT_W+1.1),M.checker);
+beam.position.set(0,2.75,0); checker.add(beam);
+// sensor head + lens
+const head=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.6),M.checker);
+head.position.set(0,2.35,0); checker.add(head);
+const lens=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.06,0.44),M.scanLens);
+lens.position.set(0,2.13,0); checker.add(lens);
+// the reading light: a flat glowing plane over the belt that we flash per box
+const scanMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,
+  blending:THREE.AdditiveBlending,depthWrite:false});
+const scanLight=new THREE.Mesh(new THREE.PlaneGeometry(0.9,BELT_W-0.1),scanMat);
+scanLight.rotation.x=-Math.PI/2; scanLight.position.set(0,BELT_Y+0.02,0); checker.add(scanLight);
+function flashScan(hex){
+  const c=new THREE.Color(hex);
+  return new Promise(res=>{
+    const t0=performance.now(),dur=420;
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur);
+      const e=p<0.5?1-p*2:p*2-1;            // up then down
+      scanMat.color.copy(c);
+      scanMat.opacity=0.75*e;
+      lens.material.emissive.copy(c);
+      lens.material.emissiveIntensity=0.6+1.6*e;
+      if(p<1)requestAnimationFrame(st);
+      else{ scanMat.opacity=0; lens.material.emissive.set(0x4cc9f0); lens.material.emissiveIntensity=0.6; res(); }
+    })(performance.now());
+  });
+}
+
+// ---------- see-through floor bins ----------
+// Three layers: frosted shell + fresnel rim + opaque contents, so you can
+// watch each bin fill up. No `transmission` (2x draw calls, ~35 MB/material).
+const bins={};
+function makeBin(color,w,h,d){
+  const g=new THREE.Group();
+  const shellMat=new THREE.MeshPhysicalMaterial({
+    color,roughness:0.32,metalness:0.0,transparent:true,opacity:0.5,
+    clearcoat:1.0,clearcoatRoughness:0.18,sheen:0.4,
+    sheenColor:new THREE.Color(color).lerp(new THREE.Color(0xffffff),0.6),
+    side:THREE.DoubleSide,depthWrite:false,
+  });
+  const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),shellMat); shell.position.y=h/2; g.add(shell);
+  const rimMat=new THREE.MeshBasicMaterial({
+    color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),0.45),
+    transparent:true,opacity:0.16,side:THREE.BackSide,depthWrite:false});
+  const rim=new THREE.Mesh(new THREE.BoxGeometry(w*1.06,h*1.06,d*1.06),rimMat); rim.position.y=h/2; g.add(rim);
+  const inner=new THREE.Group(); g.add(inner);
+  // colour band on the front lip so the bin reads at a glance
+  const band=new THREE.Mesh(new THREE.BoxGeometry(w*0.5,0.14,0.02),
+    new THREE.MeshStandardMaterial({color,roughness:.5,emissive:color,emissiveIntensity:.35}));
+  band.position.set(0,h-0.08,d/2+0.02); g.add(band);
+  return {group:g,inner,shell:shellMat,rim:rimMat,w,h,d,contents:[]};
+}
+// spread the bins in a row past the checker
+const BIN_X=6.6;
+const BIN_Z=[-4.2,-1.4,1.4,4.2];
+KINDS.forEach((k,i)=>{
+  const bin=makeBin(k.color,1.5,0.95,1.5);
+  bin.group.position.set(BIN_X,0,BIN_Z[i]);
+  scene.add(bin.group);
+  bins[k.v]=bin;
+  // a coloured floor pad under each bin: the pad, not just a thin lip, is
+  // what makes the four sorting zones readable from across the floor
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.04,2.3),
+    new THREE.MeshStandardMaterial({color:k.color,roughness:.85,
+      emissive:k.color,emissiveIntensity:.18}));
+  pad.position.set(BIN_X,0.02,BIN_Z[i]);
+  pad.receiveShadow=true;
+  scene.add(pad);
+});
+
+function makeSprite(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.font='bold 50px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(2.4,0.9,1);return sp;
+}
+// bin labels on the floor in front of each bin
+KINDS.forEach((k,i)=>{
+  const lab=makeSprite(k.v==='_'?'case _':k.label,'#'+k.color.toString(16).padStart(6,'0'));
+  lab.position.set(BIN_X,0.1,BIN_Z[i]+1.15); scene.add(lab);
+});
+
+// ---------- boxes ----------
+const BOX=0.5;
+const BOX_MATS={};
+KINDS.forEach(k=>{
+  BOX_MATS[k.v]=new THREE.MeshStandardMaterial({color:k.color,roughness:.45,metalness:.05,
+    emissive:k.color,emissiveIntensity:.12});
+});
+const boxGeo=new THREE.BoxGeometry(BOX,BOX,BOX);
+// a thin light band so each box reads as a parcel, not a plain cube
+const bandGeo=new THREE.BoxGeometry(BOX+0.01,0.08,BOX+0.01);
+const bandMat=new THREE.MeshStandardMaterial({color:0xf5e6c8,roughness:.6});
+
+// 20 boxes: 5 of each of the 4 colours, shuffled so the order is genuinely
+// unordered — that is the whole point (match/case does not care about order).
+const TOTAL=20;
+let queue=[];
+function shuffled(){
+  const arr=[];
+  KINDS.forEach(k=>{for(let i=0;i<TOTAL/KINDS.length;i++)arr.push(k.v);});
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function buildQueue(){
+  // clear old
+  queue.forEach(b=>scene.remove(b.g));
+  queue=[];
+  const order=shuffled();
+  order.forEach((v,i)=>{
+    const g=new THREE.Group();
+    const mesh=new THREE.Mesh(boxGeo,BOX_MATS[v]); g.add(mesh);
+    const band=new THREE.Mesh(bandGeo,bandMat); band.position.y=0.02; g.add(band);
+    const p=queuePos(i);
+    g.position.copy(p);
+    scene.add(g);
+    queue.push({g,v,home:p.clone()});
+  });
+}
+// a jumbled staging pile to the LEFT of the belt; boxes peel off one at a time
+function queuePos(i){
+  const col=i%5, row=Math.floor(i/5);
+  return new THREE.Vector3(-12.5+col*0.8+(row%2)*0.2, BOX/2+0.02, -2.4+row*0.95);
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EASE=t=>1-Math.pow(1-t,3);
+
+// ---------- animations ----------
+function slideTo(b,target,dur){
+  return new Promise(res=>{
+    const from=b.g.position.clone(),t0=performance.now();
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      b.g.position.lerpVectors(from,target,e);
+      if(p<1)requestAnimationFrame(st);else res();
+    })(performance.now());
+  });
+}
+// ride a box down the belt from wherever it is to the checker in one smooth
+// glide. The belt conveys it, so a single eased move reads better than hops.
+function rideTo(b,targetX,dur){
+  return new Promise(res=>{
+    const from=b.g.position.clone();
+    const to=new THREE.Vector3(targetX,BELT_Y+BOX/2,0);
+    const t0=performance.now();
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      b.g.position.x=from.x+(to.x-from.x)*e;
+      b.g.position.y=from.y+Math.sin(p*Math.PI)*0.06;
+      if(p<1)requestAnimationFrame(st);else res();
+    })(performance.now());
+  });
+}
+// fly an opaque copy from the checker into its bin and leave it stacked inside.
+// A fresh mesh each call -- reusing one left a stray cube floating mid-flight.
+function dropInto(bin,fromPos,v){
+  return new Promise(res=>{
+    const slot=bin.contents.length;
+    const perRow=3;
+    const col=slot%perRow, layer=Math.floor(slot/perRow);
+    // LOCAL position inside bin.inner (bin.group already carries BIN_X/BIN_Z)
+    const local=new THREE.Vector3(
+      (col-1)*0.34,
+      bin.h - 0.18 - layer*0.24,
+      (layer%2)?0.16:-0.16
+    );
+    // WORLD position for the flying copy, which lives in the scene
+    const to=new THREE.Vector3(
+      bin.group.position.x+local.x,
+      local.y,
+      bin.group.position.z+local.z
+    );
+    const lift=Math.max(0.5,(bin.group.position.y+bin.h)-fromPos.y+0.7);
+    const fly=new THREE.Mesh(boxGeo,BOX_MATS[v]);
+    scene.add(fly);
+    const t0=performance.now(),dur=700;
+    (function st(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      fly.position.lerpVectors(fromPos,to,e);
+      fly.position.y+=Math.sin(p*Math.PI)*lift;
+      fly.rotation.z=Math.sin(p*Math.PI)*0.6;
+      fly.rotation.y=p*Math.PI*0.5;
+      if(p<1)requestAnimationFrame(st);
+      else{
+        scene.remove(fly);
+        const chip=new THREE.Mesh(boxGeo,BOX_MATS[v]);
+        chip.position.copy(local);   // local to bin.inner, NOT world
+        chip.rotation.y=(Math.random()-0.5)*0.5;
+        bin.inner.add(chip); bin.contents.push(chip);
+        SFX.pop();
+        res();
+      }
+    })(performance.now());
+  });
+}
+
+// ---------- the line ----------
+async function go(){
+  if(running)return; running=true; btnGo.disabled=true;
+  SFX.tick();
+  buildQueue();
+  COUNTS.red=COUNTS.green=COUNTS.blue=COUNTS._=0; renderTally();
+
+  const N=queue.length;
+  // Pipelined: while box i is being read and dropped, box i+1 is already
+  // riding the belt behind it. A real line never runs one box start-to-finish
+  // before starting the next -- overlapping keeps the belt busy and the wait
+  // per box down to roughly one conveyor-length.
+  const journey=async b=>{
+    await slideTo(b,new THREE.Vector3(BELT_X0+0.8,BELT_Y+BOX/2,0),480);
+    await rideTo(b,CHECK_X,900);
+  };
+  // Start the FIRST box once. Every later box is started by the previous
+  // iteration and handed over as `incoming`, so a box never runs journey twice.
+  let incoming = journey(queue[0]);
+  for(let i=0;i<N;i++){
+    const b=queue[i];
+    setLine(0);
+    statusEl.textContent=`Box ${i+1}/${N} — reading its colour…`;
+    await incoming;
+    incoming = (i+1<N) ? journey(queue[i+1]) : null;
+    // this is `match box.colour:`
+    const ki=KINDS.findIndex(k=>k.v===b.v);
+    const matched=ki!==-1;
+    const kindIdx=matched?ki:3;      // no case fits -> default bin
+    setLine(kindIdx+1);
+    // the next box is already riding (started above) while this one is read
+    await flashScan(KINDS[kindIdx].color);
+    SFX.chomp();
+    statusEl.textContent=matched
+      ? `match → case "${b.v}" — into the ${b.v} bin.`
+      : `match → no case fits, so case _ — into the default bin.`;
+    await dropInto(bins[KINDS[kindIdx].v],b.g.position.clone(),b.v);
+    scene.remove(b.g);
+    COUNTS[KINDS[kindIdx].v]++; renderTally();
+    FlowPanel.result(`${i+1} of ${N} sorted`);
+  }
+  clearLines();
+  const total=N;
+  statusEl.textContent=`Done — ${total} boxes, each one matched to its bin. Purple went to case _ (default).`;
+  SFX.chime();
+  FlowPanel.result(`${total} boxes → 4 bins`);
+  running=false; btnGo.disabled=false;
+}
+
+function reset(){
+  if(running)return;
+  queue.forEach(b=>scene.remove(b.g)); queue=[];
+  KINDS.forEach(k=>{bins[k.v].contents.forEach(c=>bins[k.v].inner.remove(c));bins[k.v].contents=[];});
+  COUNTS.red=COUNTS.green=COUNTS.blue=COUNTS._=0; renderTally();
+  clearLines();
+  FlowPanel.reset();
+  statusEl.textContent='Press Run — boxes feed in one at a time and each finds its bin.';
+}
+btnGo.addEventListener('click',go);
+btnReset.addEventListener('click',reset);
+
+fitStage(camera,controls,scene);
+
+(function loop(now){
+  requestAnimationFrame(loop);
+  controls.update();renderer.render(scene,camera);
+})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

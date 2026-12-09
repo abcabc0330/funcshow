@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Predict the Output</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;--blue:#4cc9f0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:620px;margin:0 auto;padding:28px 20px 60px}
+  .backlink{display:inline-block;margin-bottom:14px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600}
+  .backlink:hover{color:#f59e0b}
+  h1{font-size:20px;margin:0 0 6px;font-weight:600}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.6;margin:0 0 22px}
+  .scorebar{display:flex;gap:10px;margin-bottom:18px;font-family:"SF Mono",Menlo,monospace;font-size:12.5px}
+  .scorebar .pill{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:6px 12px}
+  .scorebar .pill b{color:var(--accent)}
+  .scorebar .streak b{color:var(--green)}
+  .qcard{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px;
+    margin-bottom:16px}
+  .qlabel{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+  .call{background:#0b1018;border:1px solid var(--border);border-radius:10px;padding:16px 18px;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:19px;line-height:1.4;color:#e8edf6;
+    word-break:break-word}
+  .call .fn{color:#82aaff}
+  .prompt{color:var(--text);font-size:15px;font-weight:600;margin:18px 0 4px}
+  .choices{display:flex;flex-direction:column;gap:10px}
+  .choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;
+    color:var(--text);font-family:"SF Mono",Menlo,monospace;font-size:15px;cursor:pointer;
+    transition:background .12s,border-color .12s,transform .08s}
+  .choice:hover:not(:disabled){background:#2a3550;border-color:var(--accent)}
+  .choice:active:not(:disabled){transform:scale(.99)}
+  .choice:disabled{cursor:default}
+  .choice .key{flex:0 0 24px;height:24px;border-radius:6px;background:var(--panel);
+    border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:var(--muted)}
+  .choice .val{flex:1;word-break:break-word}
+  .choice.correct{background:rgba(34,197,94,.18);border-color:var(--green)}
+  .choice.correct .key{background:var(--green);color:#06240f;border-color:transparent}
+  .choice.wrong{background:rgba(239,68,68,.16);border-color:var(--red)}
+  .choice.wrong .key{background:var(--red);color:#2c0808;border-color:transparent}
+  .feedback{display:none;min-height:58px;margin-top:16px;border-radius:10px;padding:12px 14px;
+    font-size:13.5px;line-height:1.55;color:var(--muted);background:var(--panel2);
+    border:1px solid var(--border)}
+  .feedback.show{display:block}
+  .feedback.good{border-color:var(--green)}
+  .feedback.good b{color:var(--green)}
+  .feedback.bad{border-color:var(--red)}
+  .feedback.bad b{color:var(--red)}
+  .feedback code{background:#0b1018;border:1px solid var(--border);border-radius:5px;
+    padding:1px 6px;font-family:"SF Mono",Menlo,monospace;color:#c3e88d}
+  .nextrow{display:flex;gap:10px;margin-top:14px}
+  button.go{flex:1;padding:12px;border-radius:9px;border:none;background:var(--accent);
+    color:#3a2200;font-size:14px;font-weight:700;cursor:pointer}
+  button.go:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{padding:12px 18px;border-radius:9px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:16px;line-height:1.6}
+  .hint b{color:var(--text)}
+  @media(max-width:480px){.call{font-size:16px}.choice{font-size:14px;padding:12px 13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="playground.html">← Playground</a>
+  <h1>🔮 Predict the Output</h1>
+  <p class="sub">A machine is about to run. <b>Guess what comes out</b> before it does — that's how you learn what a tool really does. Pick one, then see the real result.</p>
+
+  <div class="scorebar">
+    <span class="pill">Score <b id="score">0</b></span>
+    <span class="pill streak">Streak <b id="streak">0</b></span>
+    <span class="pill">Best <b id="best">0</b></span>
+  </div>
+
+  <div class="qcard">
+    <div class="qlabel">What does this machine return?</div>
+    <div class="call" id="call">…</div>
+  </div>
+
+  <div class="prompt">Pick the output:</div>
+  <div class="choices" id="choices"></div>
+
+  <div class="feedback" id="fb"></div>
+
+  <div class="nextrow">
+    <button class="go" id="btnNext" disabled>Next machine →</button>
+    <button class="ghost" id="btnSkip">Skip</button>
+  </div>
+
+  <p class="hint">💡 The wrong answers are <b>real outputs of the same tool on other inputs</b> — so a near-miss still teaches you something about how the tool behaves.</p>
+</div>
+
+<script src="samples.js"></script>
+<script type="module">
+import SFX from './sfx.js';
+(function(){
+  const $ = id => document.getElementById(id);
+  const callEl=$('call'), choicesEl=$('choices'), fbEl=$('fb');
+  const scoreEl=$('score'), streakEl=$('streak'), bestEl=$('best');
+  const btnNext=$('btnNext'), btnSkip=$('btnSkip');
+
+  // Flatten SAMPLES into a pool of questions.
+  const POOL=[];
+  Object.keys(window.SAMPLES).forEach(fn=>{
+    window.SAMPLES[fn].forEach(s=>POOL.push({fn, ex:s.ex, v:s.v}));
+  });
+
+  let score=0, streak=0, best=0, answered=false, cur=null;
+  try{ best = parseInt(localStorage.getItem('funcshow-predict-best')||'0',10)||0; }catch(e){}
+  bestEl.textContent = best;
+
+  const rnd = n => Math.floor(Math.random()*n);
+  const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const esc = s => String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+  // Build 3 plausible distractors: prefer real outputs of the SAME tool on
+  // other inputs (a near-miss that still teaches how the tool behaves), then
+  // fall back to other real outputs of matching shape. Never duplicate the
+  // answer, and never invent a value that couldn't come out of real Python.
+  function distractors(ans, fn, ex){
+    const out=[];
+    const push=v=>{
+      v=String(v);
+      if(v===String(ans)) return;
+      if(out.some(o=>o.v===v)) return;
+      out.push({v, same:!!fn});
+    };
+    // 1) same tool, other inputs
+    const siblings=(window.SAMPLES[fn]||[]).map(s=>s.v);
+    shuffle(siblings).forEach(push);
+    // 2) other real outputs of similar shape (same first char class)
+    const shape = String(ans)[0];
+    const pool = POOL.map(q=>q.v).filter(v=>{
+      if(v===String(ans)) return false;
+      // keep values that "look like" the answer family so options feel fair
+      return v[0]===shape || (['[','{','('].includes(shape) && ['[','{','('].includes(v[0]));
+    });
+    shuffle(pool).forEach(v=>{ if(out.length<3) push(v); });
+    // 3) last resort: any distinct real output
+    if(out.length<3) shuffle(POOL.map(q=>q.v)).forEach(v=>{ if(out.length<3) push(v); });
+    return out.slice(0,3);
+  }
+
+  function render(){
+    answered=false;
+    btnNext.disabled=true;
+    fbEl.className='feedback';
+    cur = POOL[rnd(POOL.length)];
+    callEl.innerHTML = highlight(cur.ex);
+    const ds = distractors(cur.v, cur.fn, cur.ex);
+    const opts = shuffle([{v:cur.v, correct:true}, ...ds.map(d=>({v:d.v, correct:false}))]);
+    choicesEl.innerHTML='';
+    const keys=['A','B','C','D'];
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button');
+      b.className='choice';
+      b.innerHTML=`<span class="key">${keys[i]}</span><span class="val">${esc(o.v)}</span>`;
+      b.addEventListener('click',()=>pick(b,o));
+      choicesEl.appendChild(b);
+    });
+  }
+
+  // Colour the tool name so the call reads like the code boxes elsewhere.
+  function highlight(ex){
+    // match a trailing () method call or a leading builtin name
+    let s = esc(ex);
+    s = s.replace(/^(\w+)\(/, '<span class="fn">$1</span>(');
+    s = s.replace(/\)\.(\w+)\(/, ').<span class="fn">$1</span>(');
+    return s;
+  }
+
+  function pick(btn,o){
+    if(answered) return;
+    answered=true;
+    [...choicesEl.children].forEach(c=>c.disabled=true);
+    if(o.correct){
+      btn.classList.add('correct');
+      score++; streak++;
+      if(streak>best){ best=streak; try{localStorage.setItem('funcshow-predict-best',String(best));}catch(e){} }
+      if(SFX) SFX.chime();
+      fbEl.className='feedback good show';   // .show overrides display:none
+      fbEl.innerHTML=`<b>✓ Correct.</b> <code>${esc(cur.ex)}</code> returns <code>${esc(cur.v)}</code>.`;
+    } else {
+      btn.classList.add('wrong');
+      streak=0;
+      // reveal the real one
+      [...choicesEl.children].forEach(c=>{
+        if(c.querySelector('.val').textContent===String(cur.v)) c.classList.add('correct');
+      });
+      if(SFX) SFX.buzz();
+      fbEl.className='feedback bad show';
+      fbEl.innerHTML=`<b>✗ Not quite.</b> <code>${esc(cur.ex)}</code> actually returns <code>${esc(cur.v)}</code>.`;
+    }
+    scoreEl.textContent=score; streakEl.textContent=streak; bestEl.textContent=best;
+    btnNext.disabled=false;
+  }
+
+  btnNext.addEventListener('click',()=>{ if(SFX) SFX.tick(); render(); });
+  btnSkip.addEventListener('click',()=>{ if(SFX) SFX.tick(); streak=0; streakEl.textContent=0; render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>

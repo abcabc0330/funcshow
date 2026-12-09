@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · Carousel (while)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--red:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:360px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  button{width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;
+    cursor:pointer;transition:background .15s,transform .1s}
+  button:hover{background:#2a3550}
+  button:active{transform:scale(.98)}
+  button.primary{background:var(--accent);color:#3a2200;border-color:transparent}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.9;white-space:pre}
+  .line{display:block;padding:1px 6px;border-radius:4px;transition:background .2s,opacity .2s;opacity:.45}
+  .line.active{background:rgba(245,158,11,.22);opacity:1}
+  .kw{color:#c792ea}.num{color:#f78c6c}.fn{color:#82aaff}.cm{color:#5c6b82}.var{color:#e8edf6}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .status{min-height:46px;font-size:13px;color:var(--muted);line-height:1.5}
+
+  /* variable tracker */
+  .tracker{background:linear-gradient(#0000,#0000) padding-box, linear-gradient(#0000,#0000) border-box;
+    background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .trow{display:flex;align-items:center;gap:14px}
+  .tname{font-family:"SF Mono",monospace;font-size:15px;color:var(--accent);font-weight:700}
+  .tval{font-family:"SF Mono",monospace;font-size:46px;font-weight:800;line-height:1;
+    min-width:70px;text-align:center;color:var(--text);
+    transition:color .25s,transform .25s cubic-bezier(.175,.885,.32,1.5)}
+  .tval.bump{color:var(--accent);transform:scale(1.25)}
+  .tval.zero{color:var(--red)}
+  .cond{margin-top:12px;font-family:"SF Mono",monospace;font-size:14px;text-align:center;
+    padding:7px;border-radius:6px;background:#0b1018;transition:background .2s}
+  .cond b{font-weight:700}
+  .cond.true{color:var(--green)} .cond.false{color:var(--red)}
+
+  .musicrow{display:flex;gap:8px;align-items:center}
+  .musicrow button{width:auto;flex:0 0 auto;padding:9px 12px;font-size:13px}
+  .musicrow select{flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:13px}
+  .music{font-size:13px;font-weight:600}
+  .music.on{color:var(--green)}.music.off{color:var(--red)}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:45vh}#stage{min-height:55vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>🎠 Carousel · while</h1>
+      <p class="sub">Watch <b>count</b> below: every time the carousel goes around, <b>count drops by 1</b>. Watch the loop nibble it down to 0.</p>
+    </div>
+
+    <!-- variable tracker -->
+    <div class="tracker">
+      <div class="label" style="margin-bottom:8px">Variable tracker</div>
+      <div class="trow">
+        <span class="tname">count =</span>
+        <span class="tval" id="tval">3</span>
+      </div>
+      <div class="cond true" id="cond">count &gt; 0 → <b>True</b> (music playing, keep spinning)</div>
+    </div>
+
+    <div class="musicrow">
+      <button id="musicBtn">🔊 Music: On</button>
+      <select id="songSel">
+        <option value="weasel">Pop! Goes the Weasel</option>
+        <option value="twinkle">Twinkle Twinkle</option>
+        <option value="mary">Mary Had a Little Lamb</option>
+      </select>
+    </div>
+
+    <button class="primary" id="btnRun">Spin!</button>
+    <button id="btnReset">Reset</button>
+
+    <div class="status" id="status">Press "Spin" — the carousel stops only when count = 0</div>
+
+    <div>
+    <div class="flow" data-origin="count = 3" data-func="count &gt; 0" data-code="while count &gt; 0:  spin_once()"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code">
+<span class="line" id="L0"><span class="var">count</span> = <span class="num">3</span></span>
+<span class="line" id="L1"><span class="kw">while</span> <span class="var">count</span> &gt; <span class="num">0</span>:</span>
+<span class="line" id="L2">    <span class="fn">spin_once</span>()</span>
+<span class="line" id="L3">    <span class="var">count</span> = <span class="var">count</span> - <span class="num">1</span></span>
+<span class="line" id="L4"><span class="cm"># count=0 → False, exit loop</span></span>
+      </div>
+    </div>
+
+    <p class="sub">💡 <b>while</b> has no idea how many turns it will take — it only checks the condition: keep going while it is <b>True</b>, stop the moment it turns <b>False</b>.
+      (If you can count the turns ahead of time, use a <b>for</b> loop — that's the conveyor belt.)</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="while" data-vars="count &gt; 0"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- dom ----------
+const stage=document.getElementById('stage');
+const tval=document.getElementById('tval');
+const cond=document.getElementById('cond');
+const statusEl=document.getElementById('status');
+const btnRun=document.getElementById('btnRun');
+const btnReset=document.getElementById('btnReset');
+const musicBtn=document.getElementById('musicBtn');
+const songSel=document.getElementById('songSel');
+const lines=[0,1,2,3,4].map(i=>document.getElementById('L'+i));
+
+function setLine(i){lines.forEach((l,x)=>{l.classList.toggle('active',x===i);if(x<i)l.classList.add('done');});}
+function clearLines(){lines.forEach(l=>l.classList.remove('active','done'));}
+
+// variable tracker
+function renderTracker(bump){
+  tval.textContent=count;
+  tval.classList.toggle('zero',count===0);
+  if(bump){ tval.classList.add('bump'); setTimeout(()=>tval.classList.remove('bump'),300); }
+  const on=count>0;
+  cond.className='cond '+(on?'true':'false');
+  cond.innerHTML = on
+    ? 'count &gt; 0 → <b>True</b> (music playing, keep spinning)'
+    : 'count &gt; 0 → <b>False</b> (music stopped, exit the loop)';
+}
+
+// ---------- audio ----------
+let actx=null, musicOn=true, currentSong='weasel';
+function ensureAudio(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }
+const N={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,REST:0};
+const SONGS={
+  weasel:{phrase:['G4','C5','E5','G5','E5','C5','G4','C5']},
+  twinkle:{phrase:['C4','E4','G4','C5','G4','E4','C4','REST']},
+  mary:{phrase:['E4','G4','E4','C4','D4','E4','G4','E4']}
+};
+function playNote(freq,t,dur,accent=0.3){
+  if(!freq)return;
+  const o=actx.createOscillator(),g=actx.createGain();
+  const o2=actx.createOscillator(),g2=actx.createGain();
+  o.type='sine';o.frequency.value=freq; o2.type='sine';o2.frequency.value=freq*2;g2.gain.value=0.18;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(accent,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur*0.95);
+  o.connect(g);g.connect(actx.destination); o2.connect(g2);g2.connect(g);
+  o.start(t);o2.start(t);o.stop(t+dur);o2.stop(t+dur);
+}
+// One up-and-down carousel phrase, spread evenly across ONE full spin.
+function playPhrase(durMs){
+  if(!musicOn||!actx)return;
+  const notes=SONGS[currentSong].phrase;
+  const t0=actx.currentTime+0.03, step=durMs/1000/notes.length;
+  notes.forEach((n,i)=>{
+    const t=t0+i*step;
+    // arc: rise to the middle, fall back down (matches the horses bobbing)
+    const accent=0.22+0.16*Math.sin(Math.PI*(i/(notes.length-1)));
+    playNote(N[n],t,step*1.6,accent);
+  });
+}
+function stopMusic(){ /* phrase is scheduled per-spin; nothing looping */ }
+
+musicBtn.addEventListener('click',()=>{
+  musicOn=!musicOn; ensureAudio();
+  musicBtn.textContent=musicOn?'🔊 Music: On':'🔇 Music: Off';
+});
+songSel.addEventListener('change',e=>{ currentSong=e.target.value; });
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,24,46);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,100);
+camera.position.set(13,9,15);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,3,0);controls.enableDamping=true;
+controls.minDistance=8;controls.maxDistance=34;controls.maxPolarAngle=Math.PI/2.05;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,3,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.2));
+const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(8,14,10);scene.add(sun);
+const warm=new THREE.PointLight(0xffd28a,1.4,22);warm.position.set(0,6,0);scene.add(warm);
+scene.add(new THREE.AmbientLight(0xffffff,0.45));
+
+// night sky stars
+const starGeo=new THREE.BufferGeometry();const sp=[];
+for(let i=0;i<400;i++){const r=40,th=Math.random()*Math.PI*2,ph=Math.acos(Math.random()*0.9);
+  sp.push(r*Math.sin(ph)*Math.cos(th), r*Math.cos(ph)+6, r*Math.sin(ph)*Math.sin(th));}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbfd4ff,size:0.18})));
+
+const M={
+  ground:new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}),
+  grass:new THREE.MeshStandardMaterial({color:0x1b3a2a,roughness:1}),
+  base:new THREE.MeshStandardMaterial({color:0x3a2a4a,roughness:.7}),
+  baseRim:new THREE.MeshStandardMaterial({color:0xffd166,roughness:.3,metalness:.6}),
+  pole:new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.3,metalness:.5}),
+  roof1:new THREE.MeshStandardMaterial({color:0xd94f4f,roughness:.5}),
+  roof2:new THREE.MeshStandardMaterial({color:0xf5e6c8,roughness:.5}),
+  roofCone:new THREE.MeshStandardMaterial({color:0xc73e4a,roughness:.45}),
+  gold:new THREE.MeshStandardMaterial({color:0xffd166,roughness:.25,metalness:.7}),
+  horseA:new THREE.MeshStandardMaterial({color:0x4cc9f0,roughness:.4}),
+  horseB:new THREE.MeshStandardMaterial({color:0x9b6bd6,roughness:.4}),
+  horseC:new THREE.MeshStandardMaterial({color:0xff8fab,roughness:.4}),
+  horseMane:new THREE.MeshStandardMaterial({color:0xfff3c4,roughness:.5}),
+  bulbOn:new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffd166,emissiveIntensity:1.4}),
+};
+
+// ground + grass ring
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),M.ground);ground.rotation.x=-Math.PI/2;scene.add(ground);
+const grass=new THREE.Mesh(new THREE.RingGeometry(4,10,48),M.grass);grass.rotation.x=-Math.PI/2;grass.position.y=0.01;scene.add(grass);
+
+// base platform (two tiers)
+const base1=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.9,0.5,40),M.base);base1.position.y=0.25;scene.add(base1);
+const rim1=new THREE.Mesh(new THREE.TorusGeometry(3.6,0.08,8,48),M.baseRim);rim1.rotation.x=Math.PI/2;rim1.position.y=0.5;scene.add(rim1);
+const base2=new THREE.Mesh(new THREE.CylinderGeometry(3.0,3.2,0.35,40),M.base);base2.position.y=0.68;scene.add(base2);
+
+// spinning group
+const platform=new THREE.Group();scene.add(platform);
+const floorDisc=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.8,0.2,40),M.roof2);floorDisc.position.y=0.95;platform.add(floorDisc);
+const floorRim=new THREE.Mesh(new THREE.TorusGeometry(2.8,0.06,8,48),M.gold);floorRim.rotation.x=Math.PI/2;floorRim.position.y=1.05;platform.add(floorRim);
+
+// center pole
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,6.2,20),M.pole);pole.position.y=4;scene.add(pole);
+const poleCap=new THREE.Mesh(new THREE.SphereGeometry(0.3,16,16),M.gold);poleCap.position.y=7.1;scene.add(poleCap);
+
+// canopy (two-tiered roof) + bulbs
+const roof=new THREE.Group();scene.add(roof);
+const cone1=new THREE.Mesh(new THREE.ConeGeometry(3.6,1.5,40),M.roofCone);cone1.position.y=6.0;roof.add(cone1);
+const frill=new THREE.Mesh(new THREE.CylinderGeometry(3.65,3.65,0.3,40),M.roof2);frill.position.y=5.3;roof.add(frill);
+const cone2=new THREE.Mesh(new THREE.ConeGeometry(2.6,1.1,40),M.roof1);cone2.position.y=7.0;roof.add(cone2);
+const flag=new THREE.Mesh(new THREE.ConeGeometry(0.35,0.9,4),M.gold);flag.position.y=8.0;roof.add(flag);
+// string of bulbs around the frill
+const bulbs=[];
+for(let i=0;i<18;i++){
+  const a=(i/18)*Math.PI*2;
+  const b=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,10),M.bulbOn);
+  b.position.set(Math.cos(a)*3.5,5.15,Math.sin(a)*3.5);roof.add(b);bulbs.push(b);
+}
+
+// horses on the spinning floor
+const seatColors=[M.horseA,M.horseB,M.horseC,M.horseA,M.horseB,M.horseC];
+const seats=[];
+for(let i=0;i<6;i++){
+  const a=(i/6)*Math.PI*2;
+  const s=new THREE.Group();
+  const mat=seatColors[i];
+  // body (capsule-ish via scaled sphere)
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.34,16,12),mat);
+  body.scale.set(1,0.85,1.6);body.position.y=1.9;s.add(body);
+  // head + neck
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,0.55,10),mat);
+  neck.position.set(0,2.35,0.5);neck.rotation.x=0.5;s.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.2,14,12),mat);
+  head.scale.set(0.85,1,1.3);head.position.set(0,2.6,0.72);s.add(head);
+  // mane
+  const mane=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.5,0.3),M.horseMane);
+  mane.position.set(0,2.5,0.42);s.add(mane);
+  // legs (4 small cylinders)
+  for(const lx of [-0.18,0.18]) for(const lz of [-0.45,0.45]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.6,8),mat);
+    leg.position.set(lx,1.45,lz);s.add(leg);
+  }
+  // tail
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.5,8),M.horseMane);
+  tail.position.set(0,1.95,-0.75);tail.rotation.x=Math.PI;s.add(tail);
+  // brass pole through horse
+  const sp2=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,3.0,10),M.gold);
+  sp2.position.y=2.4;s.add(sp2);
+  // saddle
+  const saddle=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.12,0.5),M.gold);
+  saddle.position.y=2.15;s.add(saddle);
+  s.position.set(Math.cos(a)*2.0,0,Math.sin(a)*2.0);
+  s.rotation.y=-a;
+  platform.add(s);
+  seats.push({group:s,phase:a});
+}
+
+// ---------- logic ----------
+let count=3, running=false, spinAngle=0;
+function render(){
+  renderTracker(false);
+  warm.intensity = count>0 ? 1.4 : 0.4;
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+const EASE=t=>1-Math.pow(1-t,2);
+function spinOnce(){
+  return new Promise(res=>{
+    statusEl.textContent=`One spin… (count=${count}, condition True, music playing)`;
+    // Clockwise: negative y rotation. Every spinning device on the site turns
+    // the same way, so a child never has to work out which is 'forward'.
+    const start=spinAngle,target=start-Math.PI*2,dur=2600,t0=performance.now();
+    playPhrase(dur);   // one up-and-down phrase per revolution, synced to the spin
+    (function step(now){
+      const p=Math.min(1,(now-t0)/dur),e=EASE(p);
+      platform.rotation.y=start+(target-start)*e;
+      roof.rotation.y=platform.rotation.y;
+      seats.forEach(s=>{s.group.position.y=Math.abs(Math.sin((now/900)+s.phase*3))*0.5;});
+      if(p<1)requestAnimationFrame(step);else{spinAngle=target;res();}
+    })(performance.now());
+  });
+}
+
+async function run(){
+  if(running)return;running=true;btnRun.disabled=true;
+  ensureAudio();   // music now plays per-spin via playPhrase() inside spinOnce
+  clearLines();
+  setLine(0);renderTracker(true);await sleep(900);          // count=3
+  while(count>0){
+    setLine(1);render();SFX.tick();await sleep(1100);       // check while count>0 → True
+    if(count<=0)break;
+    setLine(2);await spinOnce();                            // one spin
+    setLine(3);count=count-1;renderTracker(true);SFX.pop();await sleep(700); // count-=1 → variable jumps
+  }
+  setLine(1);render();await sleep(900);                     // re-check → False
+  setLine(4);
+  statusEl.textContent='count=0 → False. The music stops, the carousel halts — loop is done!';
+  FlowPanel.result('count = 0 → loop ends');
+  SFX.chime();                                    // the loop finished
+  stopMusic();btnRun.disabled=false;running=false;
+}
+
+function reset(){
+  if(running)return;stopMusic();
+  count=3;renderTracker(false);clearLines();
+  platform.rotation.y=0;roof.rotation.y=0;spinAngle=0;
+  seats.forEach(s=>s.group.position.y=0);
+  statusEl.textContent='Press "Spin" — the carousel stops only when count = 0';
+}
+btnRun.addEventListener('click',run);
+btnReset.addEventListener('click',reset);
+render();
+
+// bulbs twinkle
+(function twinkle(now){
+  requestAnimationFrame(twinkle);
+  const on=count>0;
+  bulbs.forEach((b,i)=>{ b.material.emissiveIntensity = on ? (0.6+0.9*Math.abs(Math.sin(now/300+i))) : 0.15; });
+})(performance.now());
+
+(function loop(now){
+  fitStage(camera, controls, scene);
+requestAnimationFrame(loop);
+  if(!running&&count>0){
+    platform.rotation.y-=0.003;roof.rotation.y=platform.rotation.y;
+    seats.forEach(s=>{s.group.position.y=Math.abs(Math.sin(now/1100+s.phase*3))*0.3;});
+  }
+  controls.update();renderer.render(scene,camera);
+})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>

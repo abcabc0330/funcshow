@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1420'/><rect x='7' y='9' width='7' height='14' rx='2' fill='%23f59e0b'/><rect x='18' y='9' width='7' height='14' rx='2' fill='%234cc9f0'/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>funcshow · The Variable Box (name &amp; value)</title>
+<style>
+  :root{
+    --bg:#22304a;--panel:#2c3a54;--panel2:#36445e;--border:#485670;
+    --text:#e8edf6;--muted:#93a0b8;--accent:#f59e0b;--green:#22c55e;--blue:#4cc9f0;--red:#e24b4a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  #side{width:370px;background:var(--panel);border-left:1px solid var(--border);
+    padding:20px;display:flex;flex-direction:column;gap:13px;overflow-y:auto}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+  .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row button{flex:1;min-width:88px;padding:10px 6px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-family:"SF Mono",monospace;font-size:12.5px;
+    font-weight:600;cursor:pointer;transition:all .15s}
+  .row button:hover{background:#2a3550;border-color:var(--accent)}
+  .row button:active{transform:scale(.97)}
+  .row button:disabled{opacity:.4;cursor:not-allowed}
+  .card{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:13px}
+  .kv{display:flex;justify-content:space-between;font-family:"SF Mono",monospace;font-size:15px}
+  .kv .k{color:var(--accent);font-weight:700}
+  .kv .v{color:var(--green);font-weight:800}
+  .codebox{background:#0b1018;border:1px solid var(--border);border-radius:8px;padding:12px;
+    font-family:"SF Mono",Menlo,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap;min-height:58px}
+  .kw{color:#c792ea}.num{color:#f78c6c}.var{color:#e8edf6}.fn{color:#82aaff}.cm{color:#5c6b82}.str{color:#c3e88d}
+  .status{min-height:46px;font-size:13px;color:var(--muted);line-height:1.5}
+  button.ghost{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+  #hint{position:absolute;bottom:14px;left:14px;font-size:12px;color:var(--muted);
+    background:rgba(15,20,32,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+  @media(max-width:760px){#app{flex-direction:column}#side{width:100%;border-left:none;
+    border-top:1px solid var(--border);max-height:48vh}#stage{min-height:52vh}}
+  .backlink{display:inline-block;margin-bottom:10px;color:#93a0b8;font-size:12.5px;
+    text-decoration:none;font-weight:600;letter-spacing:.01em}
+  .backlink:hover{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="hint">drag to orbit · scroll to zoom</div></div>
+  <div id="side">
+    <div>
+<a class="backlink" href="playground.html">← Playground</a>
+      <h1>📦 The Variable Box</h1>
+      <p class="sub">A variable is a box with a <b>name</b> stuck on the front, and a <b>value</b> inside. Assigning doesn't change the name — it swaps what's inside.</p>
+    </div>
+
+    <div class="card">
+      <div class="kv"><span class="k">name =</span><span class="k" id="nameTxt">x</span></div>
+      <div class="kv" style="margin-top:6px"><span class="v" style="color:var(--muted)">value =</span><span class="v" id="valTxt">—</span></div>
+    </div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">Assign something</div>
+      <div class="row">
+        <button data-op="x = 5">x = 5</button>
+        <button data-op="x = 10">x = 10</button>
+        <button data-op="x = x + 1">x = x + 1</button>
+        <button data-op="x = 0">x = 0</button>
+      </div>
+    </div>
+
+    <button class="ghost" id="btnReset">Reset the box</button>
+
+    <div class="status" id="status">The box is empty. Assign a value to it.</div>
+
+    <div>
+    <div class="flow" data-origin="x = (empty)" data-func="assign" data-code="x = 5   /   x = x + 1"></div>
+      <div class="label">Python code</div>
+      <div class="codebox" id="code"><span class="var">x</span> = <span class="num">5</span></div>
+    </div>
+
+    <p class="sub">💡 The <b>name</b> (the label) stays the same every time. Only the <b>value</b> inside changes. <code>x = x + 1</code> reads the old value, adds one, puts it back.</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+<script src="sig.js" data-sig="var" data-vars="x = 5"></script>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer } from './safe-renderer.js';
+import { addGround, fitStage } from './stagekit.js';
+import SFX from './sfx.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.getElementById('stage');
+const nameTxt=document.getElementById('nameTxt'), valTxt=document.getElementById('valTxt');
+const statusEl=document.getElementById('status');
+const codeEl=document.getElementById('code');
+const btnReset=document.getElementById('btnReset');
+let value=null, busy=false;
+
+// ---------- scene ----------
+const scene=new THREE.Scene();
+addGround(scene);
+scene.background=new THREE.Color(0x22304a);
+scene.fog=new THREE.Fog(0x22304a,26,48);
+const camera=new THREE.PerspectiveCamera(44,1,0.1,100);
+camera.position.set(0,5,13);
+
+// Browsers block audio until a gesture happens; unlock on the first one.
+const sfxUnlock = () => { SFX.unlock(); window.removeEventListener('pointerdown', sfxUnlock); };
+window.addEventListener('pointerdown', sfxUnlock, { once: false });
+const renderer = makeRenderer(stage);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2,0);controls.enableDamping=true;
+controls.minDistance=7;controls.maxDistance=26;controls.maxPolarAngle=Math.PI/2.08;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();camera.lookAt(0,2,0);
+
+scene.add(new THREE.HemisphereLight(0xbcd3ff,0x2a3346,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(6,12,9);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1a2842,roughness:1}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// the box (variable)
+const boxGroup=new THREE.Group();scene.add(boxGroup);
+const boxMat=new THREE.MeshStandardMaterial({color:0x3a4763,roughness:.6,metalness:.15});
+const boxMesh=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.2,3.2),boxMat);
+boxMesh.position.y=1.9;boxGroup.add(boxMesh);
+// open top rim
+const rim=new THREE.Mesh(new THREE.TorusGeometry(1.75,0.1,8,4),new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.5,roughness:.4}));
+rim.rotation.x=Math.PI/2;rim.rotation.z=Math.PI/4;rim.position.y=3.55;boxGroup.add(rim);
+
+function makeLabel(text,color,w){
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const x=c.getContext('2d');x.font='bold 84px "SF Mono",monospace';x.fillStyle=color;
+  x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,68);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(w||2.2,w?w*0.5:1.1,1);return sp;
+}
+
+// name plate on the FRONT face: "name = x" / "value = 5"
+function makePlate(nm,val){
+  const c=document.createElement('canvas');c.width=512;c.height=256;
+  const x=c.getContext('2d');
+  x.fillStyle='#101827';x.fillRect(0,0,512,256);
+  x.strokeStyle='#f59e0b';x.lineWidth=6;x.strokeRect(6,6,500,244);
+  x.textAlign='left';x.textBaseline='middle';
+  x.font='bold 54px "SF Mono",monospace';
+  x.fillStyle='#93a0b8';x.fillText('name',34,74);
+  x.fillStyle='#f59e0b';x.fillText('= '+nm,240,74);
+  x.fillStyle='#93a0b8';x.fillText('value',34,180);
+  x.fillStyle=val==='—'?'#5c6b82':'#22c55e';x.fillText('= '+val,240,180);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+  sp.scale.set(2.9,1.45,1);return sp;
+}
+const plate=makePlate('x','—');plate.position.set(0,2.1,1.70);boxGroup.add(plate);
+function setPlate(v){
+  plate.material.map.dispose();
+  plate.material.map=makePlate('x',v).material.map;
+}
+
+// the value inside (a glowing ball that peeks over the rim)
+const valMat=new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x145a2a,emissiveIntensity:.6,roughness:.3});
+const valBall=new THREE.Mesh(new THREE.SphereGeometry(0.95,26,20),valMat);
+valBall.position.set(0,4.1,0);valBall.visible=false;boxGroup.add(valBall);
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function renderState(){
+  if(value===null){
+    valTxt.textContent='—';valBall.visible=false;setPlate('—');
+  }else{
+    valTxt.textContent=String(value);valBall.visible=true;setPlate(String(value));
+  }
+}
+
+async function assign(expr){
+  if(busy)return;busy=true;
+  SFX.pop();        // the ball drops into the box
+  // compute new value
+  let next;
+  if(expr==='x = 5') next=5;
+  else if(expr==='x = 10') next=10;
+  else if(expr==='x = 0') next=0;
+  else if(expr==='x = x + 1') next=(value===null?1:value+1);
+  const wasNull=(value===null);
+  value=next;
+  codeEl.innerHTML = expr==='x = x + 1'
+    ? `<span class="var">x</span> = <span class="var">x</span> + <span class="num">1</span>`
+    : `<span class="var">x</span> = <span class="num">${next}</span>`;
+  statusEl.textContent = expr==='x = x + 1'
+    ? (wasNull?'x was empty — it starts counting from 1.':'Read the old value, add 1, put it back. The name x never changed.')
+    : `Put ${next} inside the box. The name stays "x" — only the value changed.`;
+  SFX.chime();
+  FlowPanel.result(String(next));
+  // pop the ball up out of the box
+  valBall.visible=true;
+  const t0=performance.now();
+  await new Promise(res=>{
+    (function st(now){const p=Math.min(1,(now-t0)/500);
+      valBall.position.y=4.1+Math.sin(p*Math.PI)*0.9;
+      valBall.scale.setScalar(0.6+0.4*p);
+      if(p<1)requestAnimationFrame(st);else res();})(performance.now());
+  });
+  setPlate(String(next));
+  // little glow pulse
+  const g0=performance.now();
+  (function glow(now){const p=Math.min(1,(now-g0)/500);
+    valMat.emissiveIntensity=0.6+Math.sin(p*Math.PI)*1.4;
+    if(p<1)requestAnimationFrame(glow);})(performance.now());
+  renderState();
+  busy=false;
+}
+document.querySelectorAll('.row button').forEach(b=>{
+  b.addEventListener('click',()=>assign(b.dataset.op));
+});
+function reset(){
+  if(busy)return;
+  value=null;renderState();valBall.position.set(0,3.0,0);valBall.scale.setScalar(1);
+  codeEl.innerHTML='<span class="var">x</span> = <span class="num">5</span>';
+  statusEl.textContent='The box is empty. Assign a value to it.';
+}
+btnReset.addEventListener('click',reset);
+renderState();
+
+fitStage(camera, controls, scene);
+
+(function loop(now){
+requestAnimationFrame(loop);
+  if(value!==null){valBall.rotation.y=now/1400;}
+  controls.update();renderer.render(scene,camera);
+})(performance.now());
+</script>
+  <script src="flowpanel.js"></script>
+</body>
+</html>
